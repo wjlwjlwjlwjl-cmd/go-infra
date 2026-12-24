@@ -1,0 +1,28 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-server
+    ports:
+      - "5672:5672"     # AMQP 协议端口
+      - "15672:15672"   # Web 管理界面
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    restart: always
+    networks:
+      - infra_network
+  postgres:
+    image: zhparser/zhparser:bookworm-16
+    container_name: postgres-server
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: 123
+      POSTGRES_DB: test_db
+      POSTGRES_USER: test_user
+    restart: always
+    networks:
+      - infra_network
+
+networks:
+  infra_network:

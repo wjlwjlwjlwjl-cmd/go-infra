@@ -1,0 +1,16 @@
+# postgres
+
+> gorm
+
+- postgres 连接类
+
+# rabbimq
+
+> amqp091-go
+
+- rabbitmq 连接
+- 创建交换机
+- 创建消息队列
+- 绑定交换机（routing key）
+- 发布消息
+- 消费消息（go 这里的做法不是回调函数，而是返回一个 chan，可以通过 range 不断获得新的消息处理）
