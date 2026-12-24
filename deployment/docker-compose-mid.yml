@@ -11,6 +11,7 @@ services:
     restart: always
     networks:
       - infra_network
+
   postgres:
     image: zhparser/zhparser:bookworm-16
     container_name: postgres-server
@@ -21,6 +22,15 @@ services:
       POSTGRES_DB: test_db
       POSTGRES_USER: test_user
     restart: always
+    networks:
+      - infra_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis-server
+    restart: always
+    ports:
+      - "6379:6379"
     networks:
       - infra_network
 

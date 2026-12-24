@@ -1,10 +1,10 @@
-# postgres
+# Postgres
 
 > gorm
 
 - postgres 连接类
 
-# rabbimq
+# RabbitMQ
 
 > amqp091-go
 
@@ -22,3 +22,10 @@
 * 初始化客户端
 * 预签名上传（客户端自行调用 PUT）
 * 预签名下载（客户端自行调用 GET）
+
+# Redis
+
+> go-redis
+
+* 连接初始化与 ping 通路检测
+* Key、String、List、Set、Hash、ZSet 常用操作封装
