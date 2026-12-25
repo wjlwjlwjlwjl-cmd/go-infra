@@ -3,14 +3,19 @@ services:
     image: rabbitmq:3-management
     container_name: rabbitmq-server
     ports:
-      - "5672:5672"     # AMQP 协议端口
-      - "15672:15672"   # Web 管理界面
+      - "5672:5672"
+      - "15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin123
     restart: always
     networks:
       - infra_network
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   postgres:
     image: zhparser/zhparser:bookworm-16
@@ -19,11 +24,20 @@ services:
       - "5432:5432"
     environment:
       POSTGRES_PASSWORD: 123
-      POSTGRES_DB: test_db
-      POSTGRES_USER: test_user
+      POSTGRES_DB: nacos
+      POSTGRES_USER: diinkikot
+      TZ: Asia/Shanghai
     restart: always
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - infra_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diinkikot -d nacos"]
+      start_period: 20s
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7-alpine
@@ -33,6 +47,47 @@ services:
       - "6379:6379"
     networks:
       - infra_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
+  nacos:
+    image: nacos/nacos-server:v3.3.0
+    container_name: nacos-server
+    ports:
+      - "8080:8080"
+      - "8848:8848"
+      - "9848:9848"
+    environment:
+      - MODE=standalone
+      - NACOS_AUTH_ENABLE=true
+      - NACOS_AUTH_TOKEN=ZGlpbmtpa290X19kZXZfc2VjcmV0X2tleV9mb3JfbmFjb3NfMzMzMA==
+      - NACOS_AUTH_IDENTITY_KEY=diinkikot-key
+      - NACOS_AUTH_IDENTITY_VALUE=diinkikot-val
+      - SPRING_DATASOURCE_PLATFORM=postgresql
+      - NACOS_PLUGIN_DATASOURCE_DB_URL_0=jdbc:postgresql://postgres-server:5432/nacos
+      - NACOS_PLUGIN_DATASOURCE_DB_USER_0=diinkikot
+      - NACOS_PLUGIN_DATASOURCE_DB_PASSWORD_0=123
+      - NACOS_PLUGIN_DATASOURCE_DB_POOL_CONFIG_DRIVER_CLASS_NAME=org.postgresql.Driver
+      - NACOS_FUNCTION_MODE=microservice
+      - NACOS_EXTENSION_AI_ENABLED=false
+      - NACOS_PLUGIN_AI_PIPELINE_ENABLED=false
+    restart: always
+    networks:
+      - infra_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos"]
+      start_period: 30s
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+volumes:
+  postgres_data:
 networks:
   infra_network:
