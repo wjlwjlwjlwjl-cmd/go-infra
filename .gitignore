@@ -1,2 +1,46 @@
-.claude
-.cursor
+# IDE / agent
+.claude/
+.cursor/
+.idea/
+.vscode/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.csr
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/bin/
+/vendor/
+coverage.out
+coverage.html
+
+# Higress compose runtime
+deployment/higress/compose/.env
+deployment/higress/compose/volumes/**/data/
+deployment/higress/compose/volumes/**/log/
+deployment/higress/compose/volumes/**/certs/
+deployment/higress/compose/volumes/**/cacerts/
+deployment/higress/compose/volumes/**/secrets/
+deployment/higress/compose/volumes/grafana/lib/
+deployment/higress/compose/volumes/gateway/proxy/
+deployment/higress/compose/volumes/gateway/podinfo/
+deployment/higress/compose/volumes/api/
+deployment/higress/compose/volumes/kube/
