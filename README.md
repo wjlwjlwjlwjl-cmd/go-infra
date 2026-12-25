@@ -1,12 +1,12 @@
-# Postgres
+# 一、Postgres
 
-> gorm
+> [gorm](https://gorm.io/zh_CN/)
 
 - postgres 连接类
 
-# RabbitMQ
+# 二、RabbitMQ
 
-> amqp091-go
+> [amqp091-go](https://github.com/rabbitmq/amqp091-go)
 
 - rabbitmq 连接
 - 创建交换机
@@ -15,31 +15,42 @@
 - 发布消息
 - 消费消息（go 这里的做法不是回调函数，而是返回一个 chan，可以通过 range 不断获得新的消息处理）
 
-# OSS
+# 三、OSS
 
-> Aliyun OSS Go SDK V2
+> [Aliyun Go SDK V2](https://www.alibabacloud.com/help/zh/oss/developer-reference/manual-for-go-sdk-v2/?spm=a2c63.p38356.help-menu-31815.d_1_1_4.ccec5486u6mPss)
 
 * 初始化客户端
 * 预签名上传（客户端自行调用 PUT）
 * 预签名下载（客户端自行调用 GET）
 
-# Redis
+# 四、Redis
 
-> go-redis
+> [go-redis](https://github.com/redis/go-redis)
 
 * 连接初始化与 ping 通路检测
 * Key、String、List、Set、Hash、ZSet 常用操作封装
 
-# Random Id
+# 五、Random Id
 
 > 使用标准库，crypto/rand，UUID V4
 
 * 产生 12 位或者 16 位的随机 ID
 * 摘自库中注释：Read fills b with cryptographically secure random bytes. It never returns an error, and always fills b entirely.
 
-# JWT
+# 六、JWT
 
-> golang-jwt v5
+> [golang-jwt v5](https://github.com/golang-jwt/jwt)
 
 - 创建 JWT，Claim 目前为了适配 B、C 端以及维持用户态的需求，存放了 UserId、Role
 - 从 JWT 中解析 UserId、Role
+
+# 七、Docker Go SDK
+
+> [github.com/moby/moby/client](https://link.wtturl.cn/?target=https%3A%2F%2Fdocs.docker.com%2Fengine%2Fapi%2Fsdk%2F&scene=im&aid=497858&lang=zh)
+
+* docker 服务器连接，走环境变量，会读取 `DOCKER_HOST`，否则回退到 `unix:///var/run/docker.sock`
+* 拉取镜像
+* 获取镜像列表
+* 判断容器存在性、运行容器、获取容器名称、获取容器 id
+* 执行命令（docker exec），stdin、stdout 的重定向与退出码收集
+* 容器的停止与清理
