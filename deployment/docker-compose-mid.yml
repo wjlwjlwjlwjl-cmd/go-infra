@@ -65,6 +65,8 @@ services:
       NACOS_AUTH_TOKEN: ZGlpbmtpa290X19kZXZfc2VjcmV0X2tleV9mb3JfbmFjb3NfMzMzMA==
       NACOS_AUTH_IDENTITY_KEY: diinkikot-key
       NACOS_AUTH_IDENTITY_VALUE: diinkikot-val
+      NACOS_AUTH_USERNAME: nacos
+      NACOS_AUTH_PASSWORD: 123
     restart: always
     networks:
       - infra_network
