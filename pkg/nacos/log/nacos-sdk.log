@@ -1,0 +1,3 @@
+2026-12-26T11:36:52.904+0800	[31mERROR[0m	cache/disk_cache.go:60	read cacheDir:/root/go-infra/pkg/nacos/cache/naming failed!err:open /root/go-infra/pkg/nacos/cache/naming: no such file or directory
+2026-12-26T11:37:13.377+0800	[31mERROR[0m	cache/disk_cache.go:60	read cacheDir:/root/go-infra/pkg/nacos/cache/naming failed!err:open /root/go-infra/pkg/nacos/cache/naming: no such file or directory
+2026-12-26T11:37:51.135+0800	[31mERROR[0m	cache/disk_cache.go:60	read cacheDir:/root/go-infra/pkg/nacos/cache/naming failed!err:open /root/go-infra/pkg/nacos/cache/naming: no such file or directory

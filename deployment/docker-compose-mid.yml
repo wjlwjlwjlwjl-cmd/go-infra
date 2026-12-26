@@ -53,6 +53,7 @@ services:
       timeout: 5s
       retries: 10
 
+  # nacos 目前的定位是只做服务发现、注册，为网关提供可用服务列表。配置先不放，后期再加外界数据库
   nacos:
     image: nacos/nacos-server:v2.4.3
     container_name: nacos-server
@@ -80,4 +81,4 @@ services:
 volumes:
   postgres_data:
 networks:
-  infra_network:
+  infra_network: # 后续 higress 也会加入这个网络

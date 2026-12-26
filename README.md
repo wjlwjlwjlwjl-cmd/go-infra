@@ -57,12 +57,24 @@
 
 # 八、Nacos 2.4.3
 
+## 8.1 中间件定位
+
 * 服务发现
 * 服务注册
 * 配置中心（目前还没有外接数据库，和网关 Higress 对接起来有些麻烦，而且上层使用上没有区别，后期再考虑完成这件事；并且 Nacos 定位目前就是“升级版的 Etcd 手搓网关”，配置中心不是主要设计，相对优先级放低）
 * ~~外接 `Postgres` 数据库`docker compose -f docker-compose-mid.yml up -d postgres`，先启动数据库接下来导入外接数据库 schema，例如 `PGPASSWORD=123 cat ./postgres/pg-schema.sql | docker exec -i postgres-server psql -U diinkikot -d nacos`接下来启动全部中间件即可，其中 Nacos 启动较慢~~
 * 节点权重配置、同地域优先等
-* 管理前端：`http://127.0.0.1:8848/nacos`，默认管理员账号与密码：nacos 123
+* 管理前端：`http://127.0.0.1:8848/nacos`，默认管理员账号与密码：初次登陆手动确认管理员账号、密码
+
+## 8.2 接口封装
+
+1. 初始化，创建 Nacos 客户端
+2. 注册当前实例
+3. 优雅注销实例，否则依赖 Nacos 的心跳超时剔除
+4. 全量拉取健康实例快照，初始化本地缓存
+5. 订阅，更新本地缓存
+6. 取消订阅
+7. 关闭 Nacos 客户端
 
 # 九、Higress
 

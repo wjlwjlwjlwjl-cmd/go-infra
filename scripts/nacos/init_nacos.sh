@@ -10,17 +10,20 @@ NS_NAME="test_namespace"
 USER="nacos"
 PASS="nacos"
 
-# 登录拿 token
-token=$(curl -s -X POST "http://${addr}/nacos/v2/auth/login" \
+# 登录：2.4.3 用 v1/auth/login
+raw=$(curl -s -X POST "http://${addr}/nacos/v1/auth/login" \
   -H "Content-Type:application/x-www-form-urlencoded" \
-  -d "username=${USER}&password=${PASS}" | jq -r '.accessToken')
+  -d "username=${USER}&password=${PASS}")
+echo "登录返回：$raw"
 
+token=$(echo "$raw" | jq -r '.accessToken')
 if [ -z "$token" ] || [ "$token" = "null" ]; then
-  echo "登录失败，检查账号密码和 nacos 版本"
+  echo "登录失败"
   exit 1
 fi
+echo "拿到 token: $token"
 
-# 创建命名空间
+# 创建命名空间 v2 接口
 res=$(curl -s -X POST "http://${addr}/nacos/v2/console/namespace" \
   -H "Content-Type:application/x-www-form-urlencoded" \
   -d "accessToken=${token}" \
@@ -28,4 +31,5 @@ res=$(curl -s -X POST "http://${addr}/nacos/v2/console/namespace" \
   -d "namespaceName=${NS_NAME}" \
   -d "namespaceDesc=test namespace")
 
-echo "结果：$res"
+echo "创建命名空间结果：$res"
+
