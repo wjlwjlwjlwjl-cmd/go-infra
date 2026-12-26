@@ -71,16 +71,32 @@
 1. 初始化，创建 Nacos 客户端
 2. 注册当前实例
 3. 优雅注销实例，否则依赖 Nacos 的心跳超时剔除
-4. 全量拉取健康实例快照，初始化本地缓存
-5. 订阅，更新本地缓存
-6. 取消订阅
-7. 关闭 Nacos 客户端
+4. 全量拉取健康实例快照，初始化本地缓存（接口保留）
+5. 订阅，更新本地缓存（接口保留）
+6. 取消订阅（接口保留）
+7. ~~关闭 Nacos 客户端~~ 当前使用的 nacos-go-sdk 没有提供相关接口，进程退出后心跳、轮询协程会自动退出
+8. 使用姿势：
 
-# 九、Higress
+   服务端注册
 
-* 反向代理网关
-* 路由配置
-* JWT 解析
-* 管理前端：`http://127.0.0.1:8080`
+    ```go
+    func main(){
+        nacosClient := nacos.NacosClient{}
+        nacosClient.Init("test_namespace", 10000, "nacos", "nacos", "warn", "172.18.0.1", 8848)
+        nacosClient.RegisterInstance(ip, port, serviceName, weight, ephemeral) // 后台会有 goroutine 负责心跳保活
 
-> 目前脱离 k8s，部署方式：在 `deployment/higress/compose` 目录执行 `docker compose`（需要先完成 Nacos 的启动）
+        defer func() {
+            // 主动下线实例，不调用这个方法只能通过 Nacos 心跳机制下线，会有延时
+            nacosClient.DeregisterInstance(ip, port, serviceName, ephemeral)
+        }()
+    }
+    ```
+   客户端发现
+
+    ```go
+    func main(){
+        nacosClient := &NacosClient{}
+        nacosClient.Init("test_namespace", 10000, "nacos", "nacos", "warn", "172.18.0.1", 8848)
+        nacosClient.GetInstances("test_service1") // 会根据注册时的权重，随机选择一个可用节点
+    }
+    ```
