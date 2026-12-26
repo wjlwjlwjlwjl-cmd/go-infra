@@ -105,3 +105,14 @@
 # 九、序列化、反序列化
 
 > go 标准库的 Marshal、Unmarshal 方法已经提供了序列化、反序列化的方法，这里只是包装起来
+
+# 十、WebSocket
+
+> [Gorilla WebSocket](https://pkg.go.dev/github.com/gorilla/websocket#section-readme)
+
+封装的功能面向服务端推送，如下两个
+
+* 接收客户端连接
+* 服务端主动推送消息
+
+另外值得注意的一点，`Gorilla WebSocket` 的连接断开判断通过 `ReadMessage` 的异常返回值判断，没有 `websocket++（Cpp  WebSocket 框架）` 的那种 `OnClose` 回调函数
