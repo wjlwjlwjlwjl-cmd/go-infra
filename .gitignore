@@ -44,3 +44,6 @@ deployment/higress/compose/volumes/gateway/proxy/
 deployment/higress/compose/volumes/gateway/podinfo/
 deployment/higress/compose/volumes/api/
 deployment/higress/compose/volumes/kube/
+
+# nacos 日志
+log
