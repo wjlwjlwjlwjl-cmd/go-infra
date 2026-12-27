@@ -9,15 +9,6 @@ import (
 	"gorm.io/gorm"
 )
 
-type UserInfo struct {
-	UserId      uint    `json:"user_id"`
-	Nickname    string  `json:"nickname"`
-	Email       string  `json:"email"`
-	Description *string `json:"description"`
-	School      *string `json:"school"`
-	Major       *string `json:"major"`
-}
-
 type UserRepository struct {
 	db *gorm.DB
 }
@@ -33,10 +24,6 @@ func (repo *UserRepository) Init(db *gorm.DB) {
 // @return UserInfo 用户信息
 // @return int 状态码
 func (repo *UserRepository) GetUserInfo(user_id string) (UserInfo, int) {
-	if user_id == ""{
-		return UserInfo{}, constants.INVALID_PARAM
-	}
-
 	user := User{}
 	err := repo.db.Where("user_id = ?", user_id).First(&user).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -57,16 +44,12 @@ func (repo *UserRepository) GetUserInfo(user_id string) (UserInfo, int) {
 	return user_info, constants.SUCCESS
 }
 
-// 通过昵称登录
+// 通过昵称登录（会对黑名单用户校验）
 // @param nickName string 昵称
 // @param password string （带盐）密码
 // @return bool 是否成功
 // @return int 状态码
-func (repo *UserRepository) LoginByNickName(nickName string, password string) (bool, int) {
-	if nickName == "" || password == ""{
-		return false, constants.INVALID_PARAM
-	}
-
+func (repo *UserRepository) LoginByNickname(nickName string, password string) (bool, int) {
 	context := context.Background()
 	user, err := gorm.G[User](repo.db).Where("nickname = ?", nickName).First(context)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -87,19 +70,18 @@ func (repo *UserRepository) LoginByNickName(nickName string, password string) (b
 	if !ok {
 		return false, constants.PASSWORD_INCORRECT
 	}
+
+	// 签发 jwt token
+
 	return true, constants.SUCCESS
 }
 
-// 通过邮箱登录
+// 通过邮箱登录（会对黑名单用户校验）
 // @param email string 邮箱
 // @param password string （带盐）密码
 // @return bool 是否成功
 // @return int 状态码
 func (repo *UserRepository) LoginByEmail(email string, password string) (bool, int) {
-	if email == "" || password == ""{
-		return false, constants.INVALID_PARAM
-	}
-
 	context := context.Background()
 	user, err := gorm.G[User](repo.db).Where("email = ?", email).First(context)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -139,8 +121,8 @@ func (repo *UserRepository) CreateUser(
 	user := User{
 		Nickname: nickname,
 		Password: password,
-		Email: email,
-		UserId: user_id,
+		Email:    email,
+		UserId:   user_id,
 	}
 
 	err := gorm.G[User](repo.db).Omit("search_vector").Create(ctx, &user)
@@ -219,10 +201,6 @@ func (repo *UserRepository) SetUserStatus(
 	user_id string,
 	status int,
 ) int {
-	if status != 0 && status != 1 {
-		return constants.INVALID_PARAM
-	}
-
 	cnt, err := gorm.G[User](repo.db).Where("user_id = ?", user_id).Update(ctx, "status", status)
 	if errors.Is(err, gorm.ErrRecordNotFound) || cnt == 0 {
 		return constants.USER_NOT_FOUND

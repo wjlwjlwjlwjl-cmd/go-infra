@@ -135,4 +135,13 @@
 
 另外值得注意的一点，`Gorilla WebSocket` 的连接断开判断通过 `ReadMessage` 的异常返回值判断，没有 `websocket++（Cpp  WebSocket 框架）` 的那种 `OnClose` 回调函数
 
+# 十二、密码的带盐存储与校验
+
+> [bcrypt](https://pkg.go.dev/golang.org/x/crypto@v0.60.0/bcrypt)
+
+* go 的标准库中有提供相应方法，但是需要自己解析字段，所以采用 go 官方扩展库的方法
+* 明文密码 + 随机盐 -> 带盐密码（加密）存储
+* 带盐密码 -> 盐 + 待核对密码进行校验
+
+
 # 十一、通用 B、C 端用户管理
