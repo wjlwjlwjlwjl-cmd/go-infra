@@ -6,6 +6,7 @@ import "time"
 type User struct {
 	ID           uint      `gorm:"primaryKey" json:"id"`                              // 主键ID
 	UserId       uint      `gorm:"uniqueKey;not null" json:"user_id"`                 // 用户ID
+	Role         int       `gorm:"type:smallint;default:0" json:"role"`               // 角色 0 普通用户 1 管理员
 	Nickname     string    `gorm:"index;type:varchar(100);not null" json:"nickname"`  // 昵称
 	Password     string    `gorm:"type:varchar(100);not null" json:"password"`        // 密码（带盐存储）
 	Email        string    `gorm:"uniqueKey;type:varchar(100);not null" json:"email"` // 邮箱

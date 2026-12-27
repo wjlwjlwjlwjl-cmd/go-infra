@@ -3,8 +3,11 @@ package user
 import (
 	"context"
 	"errors"
+	"strconv"
+
 	"go-infra/pkg/bcrypt"
 	"go-infra/pkg/constants"
+	"go-infra/services/user-service/internel/user/common"
 
 	"gorm.io/gorm"
 )
@@ -23,7 +26,7 @@ func (repo *UserRepository) Init(db *gorm.DB) {
 // @param user_id string 用户ID
 // @return UserInfo 用户信息
 // @return int 状态码
-func (repo *UserRepository) GetUserInfo(user_id string) (UserInfo, int) {
+func (repo *UserRepository) GetUserInfo(user_id string) (user.UserInfo, int) {
 	user := User{}
 	err := repo.db.Where("user_id = ?", user_id).First(&user).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -35,6 +38,7 @@ func (repo *UserRepository) GetUserInfo(user_id string) (UserInfo, int) {
 
 	user_info := UserInfo{
 		UserId:      user.UserId,
+		Role:        user.Role,
 		Nickname:    user.Nickname,
 		Email:       user.Email,
 		Description: user.Description,
@@ -49,31 +53,30 @@ func (repo *UserRepository) GetUserInfo(user_id string) (UserInfo, int) {
 // @param password string （带盐）密码
 // @return bool 是否成功
 // @return int 状态码
-func (repo *UserRepository) LoginByNickname(nickName string, password string) (bool, int) {
+// @return string 用户ID
+func (repo *UserRepository) LoginByNickname(nickName string, password string) (bool, int, string) {
 	context := context.Background()
 	user, err := gorm.G[User](repo.db).Where("nickname = ?", nickName).First(context)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return false, constants.USER_NOT_FOUND
+		return false, constants.USER_NOT_FOUND, ""
 	}
 	if err != nil {
-		return false, constants.DATABASE_ERROR
+		return false, constants.DATABASE_ERROR, ""
 	}
 
 	if user.Status == 0 {
-		return false, constants.USER_BLACK
+		return false, constants.USER_BLACK, ""
 	}
 
 	ok, err := bcrypt.CompareSaltedPassword(password, user.Password)
 	if err != nil {
-		return false, constants.BCRYPT_ERROR
+		return false, constants.BCRYPT_ERROR, ""
 	}
 	if !ok {
-		return false, constants.PASSWORD_INCORRECT
+		return false, constants.PASSWORD_INCORRECT, ""
 	}
 
-	// 签发 jwt token
-
-	return true, constants.SUCCESS
+	return true, constants.SUCCESS, strconv.FormatUint(uint64(user.UserId), 10)
 }
 
 // 通过邮箱登录（会对黑名单用户校验）
@@ -81,28 +84,29 @@ func (repo *UserRepository) LoginByNickname(nickName string, password string) (b
 // @param password string （带盐）密码
 // @return bool 是否成功
 // @return int 状态码
-func (repo *UserRepository) LoginByEmail(email string, password string) (bool, int) {
+// @return string 用户ID
+func (repo *UserRepository) LoginByEmail(email string, password string) (bool, int, string) {
 	context := context.Background()
 	user, err := gorm.G[User](repo.db).Where("email = ?", email).First(context)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return false, constants.USER_NOT_FOUND
+		return false, constants.USER_NOT_FOUND, ""
 	}
 	if err != nil {
-		return false, constants.DATABASE_ERROR
+		return false, constants.DATABASE_ERROR, ""
 	}
 
 	if user.Status == 0 {
-		return false, constants.USER_BLACK
+		return false, constants.USER_BLACK, ""
 	}
 
 	ok, err := bcrypt.CompareSaltedPassword(password, user.Password)
 	if err != nil {
-		return false, constants.BCRYPT_ERROR
+		return false, constants.BCRYPT_ERROR, ""
 	}
 	if !ok {
-		return false, constants.PASSWORD_INCORRECT
+		return false, constants.PASSWORD_INCORRECT, ""
 	}
-	return true, constants.SUCCESS
+	return true, constants.SUCCESS, strconv.FormatUint(uint64(user.UserId), 10)
 }
 
 // 创建用户

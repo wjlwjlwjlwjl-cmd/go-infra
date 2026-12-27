@@ -26,17 +26,13 @@ func ignoreNil(err error) error {
 	return err
 }
 
-func (r *RedisClient) InitClient(
-	addr string,
-) error {
+func (r *RedisClient) InitClient(ctx context.Context, addr string) error {
 	r.Client = redis.NewClient(
 		&redis.Options{
 			Addr: addr,
 		},
 	)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
 	_, err := r.Client.Ping(ctx).Result()
 	if err != nil {
 		return err
@@ -51,129 +47,99 @@ func (r *RedisClient) CloseClient() error {
 // ---------- Key ----------
 
 // Del 删除一个或多个 key
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param keys key 列表
 // @return int64 实际删除的数量
 // @return error 错误信息
-func (r *RedisClient) Del(timeout time.Duration, keys ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) Del(ctx context.Context, keys ...string) (int64, error) {
 	return r.Client.Del(ctx, keys...).Result()
 }
 
 // Exists 判断 key 是否存在
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param keys key 列表
 // @return int64 存在的 key 数量
 // @return error 错误信息
-func (r *RedisClient) Exists(timeout time.Duration, keys ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) Exists(ctx context.Context, keys ...string) (int64, error) {
 	return r.Client.Exists(ctx, keys...).Result()
 }
 
 // Expire 设置 key 过期时间
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param expiration key 过期时间
 // @return bool 是否设置成功（key 存在时为 true）
 // @return error 错误信息
-func (r *RedisClient) Expire(timeout time.Duration, key string, expiration time.Duration) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) Expire(ctx context.Context, key string, expiration time.Duration) (bool, error) {
 	return r.Client.Expire(ctx, key, expiration).Result()
 }
 
 // TTL 获取 key 剩余生存时间
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return time.Duration 剩余时间；key 不存在为 -2；未设置过期为 -1
 // @return error 错误信息
-func (r *RedisClient) TTL(timeout time.Duration, key string) (time.Duration, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) TTL(ctx context.Context, key string) (time.Duration, error) {
 	return r.Client.TTL(ctx, key).Result()
 }
 
 // ---------- String ----------
 
-// Set 设置字符串值，不过期
-// @param timeout 操作超时时间
+// Set 设置字符串值；expiration 为 0 表示不过期
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param value 值
+// @param expiration key 过期时间，0 表示不过期
 // @return error 错误信息
-func (r *RedisClient) Set(timeout time.Duration, key string, value string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	return r.Client.Set(ctx, key, value, 0).Err()
+func (r *RedisClient) Set(ctx context.Context, key string, value string, expiration time.Duration) error {
+	return r.Client.Set(ctx, key, value, expiration).Err()
 }
 
 // Get 获取字符串值；key 不存在时返回空字符串且 error 为 nil
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return string 值
 // @return error 错误信息
-func (r *RedisClient) Get(timeout time.Duration, key string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) Get(ctx context.Context, key string) (string, error) {
 	val, err := r.Client.Get(ctx, key).Result()
 	return val, ignoreNil(err)
 }
 
 // SetNX 仅当 key 不存在时设置；不过期
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param value 值
 // @return bool 是否设置成功
 // @return error 错误信息
-func (r *RedisClient) SetNX(timeout time.Duration, key string, value string) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) SetNX(ctx context.Context, key string, value string) (bool, error) {
 	return r.Client.SetNX(ctx, key, value, 0).Result()
 }
 
-// SetEx 设置字符串值并指定过期时间
-// @param timeout 操作超时时间
-// @param key key
-// @param value 值
-// @param expiration key 过期时间
-// @return error 错误信息
-func (r *RedisClient) SetEx(timeout time.Duration, key string, value string, expiration time.Duration) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	return r.Client.SetEx(ctx, key, value, expiration).Err()
-}
 
 // Incr 将 key 中储存的数字值增一
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return int64 增加后的值
 // @return error 错误信息
-func (r *RedisClient) Incr(timeout time.Duration, key string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) Incr(ctx context.Context, key string) (int64, error) {
 	return r.Client.Incr(ctx, key).Result()
 }
 
 // Decr 将 key 中储存的数字值减一
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return int64 减少后的值
 // @return error 错误信息
-func (r *RedisClient) Decr(timeout time.Duration, key string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) Decr(ctx context.Context, key string) (int64, error) {
 	return r.Client.Decr(ctx, key).Result()
 }
 
 // MGet 批量获取字符串值；不存在的 key 对应空字符串
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param keys key 列表
 // @return []string 值列表（与 keys 顺序对应）
 // @return error 错误信息
-func (r *RedisClient) MGet(timeout time.Duration, keys ...string) ([]string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) MGet(ctx context.Context, keys ...string) ([]string, error) {
 	vals, err := r.Client.MGet(ctx, keys...).Result()
 	if err != nil {
 		return nil, err
@@ -195,12 +161,10 @@ func (r *RedisClient) MGet(timeout time.Duration, keys ...string) ([]string, err
 }
 
 // MSet 批量设置字符串值
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param values key-value 成对传入，如 key1, val1, key2, val2
 // @return error 错误信息
-func (r *RedisClient) MSet(timeout time.Duration, values ...string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) MSet(ctx context.Context, values ...string) error {
 	args := make([]interface{}, len(values))
 	for i, v := range values {
 		args[i] = v
@@ -211,14 +175,12 @@ func (r *RedisClient) MSet(timeout time.Duration, values ...string) error {
 // ---------- List ----------
 
 // LPush 将一个或多个值插入到列表头部
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param values 值列表
 // @return int64 操作后列表长度
 // @return error 错误信息
-func (r *RedisClient) LPush(timeout time.Duration, key string, values ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) LPush(ctx context.Context, key string, values ...string) (int64, error) {
 	args := make([]interface{}, len(values))
 	for i, v := range values {
 		args[i] = v
@@ -227,14 +189,12 @@ func (r *RedisClient) LPush(timeout time.Duration, key string, values ...string)
 }
 
 // RPush 将一个或多个值插入到列表尾部
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param values 值列表
 // @return int64 操作后列表长度
 // @return error 错误信息
-func (r *RedisClient) RPush(timeout time.Duration, key string, values ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) RPush(ctx context.Context, key string, values ...string) (int64, error) {
 	args := make([]interface{}, len(values))
 	for i, v := range values {
 		args[i] = v
@@ -243,89 +203,75 @@ func (r *RedisClient) RPush(timeout time.Duration, key string, values ...string)
 }
 
 // LPop 移除并返回列表头部元素；列表为空或不存在时返回空字符串且 error 为 nil
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return string 值
 // @return error 错误信息
-func (r *RedisClient) LPop(timeout time.Duration, key string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) LPop(ctx context.Context, key string) (string, error) {
 	val, err := r.Client.LPop(ctx, key).Result()
 	return val, ignoreNil(err)
 }
 
 // RPop 移除并返回列表尾部元素；列表为空或不存在时返回空字符串且 error 为 nil
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return string 值
 // @return error 错误信息
-func (r *RedisClient) RPop(timeout time.Duration, key string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) RPop(ctx context.Context, key string) (string, error) {
 	val, err := r.Client.RPop(ctx, key).Result()
 	return val, ignoreNil(err)
 }
 
 // LRange 获取列表指定区间内的元素
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param start 起始下标
 // @param stop 结束下标
 // @return []string 元素列表
 // @return error 错误信息
-func (r *RedisClient) LRange(timeout time.Duration, key string, start, stop int64) ([]string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) LRange(ctx context.Context, key string, start, stop int64) ([]string, error) {
 	return r.Client.LRange(ctx, key, start, stop).Result()
 }
 
 // LLen 获取列表长度
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return int64 长度
 // @return error 错误信息
-func (r *RedisClient) LLen(timeout time.Duration, key string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) LLen(ctx context.Context, key string) (int64, error) {
 	return r.Client.LLen(ctx, key).Result()
 }
 
 // LIndex 通过下标获取列表元素；下标越界或不存在时返回空字符串且 error 为 nil
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param index 下标
 // @return string 值
 // @return error 错误信息
-func (r *RedisClient) LIndex(timeout time.Duration, key string, index int64) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) LIndex(ctx context.Context, key string, index int64) (string, error) {
 	val, err := r.Client.LIndex(ctx, key, index).Result()
 	return val, ignoreNil(err)
 }
 
 // LTrim 对列表进行修剪，只保留指定区间内的元素
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param start 起始下标
 // @param stop 结束下标
 // @return error 错误信息
-func (r *RedisClient) LTrim(timeout time.Duration, key string, start, stop int64) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) LTrim(ctx context.Context, key string, start, stop int64) error {
 	return r.Client.LTrim(ctx, key, start, stop).Err()
 }
 
 // ---------- Set ----------
 
 // SAdd 向集合添加一个或多个成员
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param members 成员列表
 // @return int64 成功添加的新成员数量
 // @return error 错误信息
-func (r *RedisClient) SAdd(timeout time.Duration, key string, members ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) SAdd(ctx context.Context, key string, members ...string) (int64, error) {
 	args := make([]interface{}, len(members))
 	for i, m := range members {
 		args[i] = m
@@ -334,14 +280,12 @@ func (r *RedisClient) SAdd(timeout time.Duration, key string, members ...string)
 }
 
 // SRem 移除集合中一个或多个成员
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param members 成员列表
 // @return int64 成功移除的成员数量
 // @return error 错误信息
-func (r *RedisClient) SRem(timeout time.Duration, key string, members ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) SRem(ctx context.Context, key string, members ...string) (int64, error) {
 	args := make([]interface{}, len(members))
 	for i, m := range members {
 		args[i] = m
@@ -350,47 +294,39 @@ func (r *RedisClient) SRem(timeout time.Duration, key string, members ...string)
 }
 
 // SMembers 返回集合中的所有成员
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return []string 成员列表
 // @return error 错误信息
-func (r *RedisClient) SMembers(timeout time.Duration, key string) ([]string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) SMembers(ctx context.Context, key string) ([]string, error) {
 	return r.Client.SMembers(ctx, key).Result()
 }
 
 // SIsMember 判断 member 是否是集合的成员
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param member 成员
 // @return bool 是否是成员
 // @return error 错误信息
-func (r *RedisClient) SIsMember(timeout time.Duration, key string, member string) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) SIsMember(ctx context.Context, key string, member string) (bool, error) {
 	return r.Client.SIsMember(ctx, key, member).Result()
 }
 
 // SCard 获取集合的成员数量
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return int64 成员数量
 // @return error 错误信息
-func (r *RedisClient) SCard(timeout time.Duration, key string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) SCard(ctx context.Context, key string) (int64, error) {
 	return r.Client.SCard(ctx, key).Result()
 }
 
 // SPop 随机移除并返回集合中的一个成员；集合为空或不存在时返回空字符串且 error 为 nil
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return string 成员
 // @return error 错误信息
-func (r *RedisClient) SPop(timeout time.Duration, key string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) SPop(ctx context.Context, key string) (string, error) {
 	val, err := r.Client.SPop(ctx, key).Result()
 	return val, ignoreNil(err)
 }
@@ -398,14 +334,12 @@ func (r *RedisClient) SPop(timeout time.Duration, key string) (string, error) {
 // ---------- Hash ----------
 
 // HSet 设置哈希表 field 的值；可一次设置多个 field-value
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param values field-value 成对传入，如 field1, val1, field2, val2
 // @return int64 新增 field 的数量
 // @return error 错误信息
-func (r *RedisClient) HSet(timeout time.Duration, key string, values ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) HSet(ctx context.Context, key string, values ...string) (int64, error) {
 	args := make([]interface{}, len(values))
 	for i, v := range values {
 		args[i] = v
@@ -414,99 +348,83 @@ func (r *RedisClient) HSet(timeout time.Duration, key string, values ...string) 
 }
 
 // HGet 获取哈希表中指定 field 的值；field 不存在时返回空字符串且 error 为 nil
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param field 字段
 // @return string 值
 // @return error 错误信息
-func (r *RedisClient) HGet(timeout time.Duration, key string, field string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) HGet(ctx context.Context, key string, field string) (string, error) {
 	val, err := r.Client.HGet(ctx, key, field).Result()
 	return val, ignoreNil(err)
 }
 
 // HGetAll 获取哈希表中所有的字段和值
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return map[string]string 字段到值的映射
 // @return error 错误信息
-func (r *RedisClient) HGetAll(timeout time.Duration, key string) (map[string]string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) HGetAll(ctx context.Context, key string) (map[string]string, error) {
 	return r.Client.HGetAll(ctx, key).Result()
 }
 
 // HDel 删除哈希表中一个或多个字段
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param fields 字段列表
 // @return int64 成功删除的字段数量
 // @return error 错误信息
-func (r *RedisClient) HDel(timeout time.Duration, key string, fields ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) HDel(ctx context.Context, key string, fields ...string) (int64, error) {
 	return r.Client.HDel(ctx, key, fields...).Result()
 }
 
 // HExists 判断哈希表中是否存在指定字段
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param field 字段
 // @return bool 是否存在
 // @return error 错误信息
-func (r *RedisClient) HExists(timeout time.Duration, key string, field string) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) HExists(ctx context.Context, key string, field string) (bool, error) {
 	return r.Client.HExists(ctx, key, field).Result()
 }
 
 // HKeys 获取哈希表中的所有字段名
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return []string 字段名列表
 // @return error 错误信息
-func (r *RedisClient) HKeys(timeout time.Duration, key string) ([]string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) HKeys(ctx context.Context, key string) ([]string, error) {
 	return r.Client.HKeys(ctx, key).Result()
 }
 
 // HLen 获取哈希表中字段的数量
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return int64 字段数量
 // @return error 错误信息
-func (r *RedisClient) HLen(timeout time.Duration, key string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) HLen(ctx context.Context, key string) (int64, error) {
 	return r.Client.HLen(ctx, key).Result()
 }
 
 // HIncrBy 为哈希表中的字段值加上指定增量
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param field 字段
 // @param incr 增量
 // @return int64 增加后的值
 // @return error 错误信息
-func (r *RedisClient) HIncrBy(timeout time.Duration, key string, field string, incr int64) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) HIncrBy(ctx context.Context, key string, field string, incr int64) (int64, error) {
 	return r.Client.HIncrBy(ctx, key, field, incr).Result()
 }
 
 // ---------- ZSet ----------
 
 // ZAdd 向有序集合添加一个或多个成员
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param members 成员及分数
 // @return int64 成功添加的新成员数量
 // @return error 错误信息
-func (r *RedisClient) ZAdd(timeout time.Duration, key string, members ...ZMember) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) ZAdd(ctx context.Context, key string, members ...ZMember) (int64, error) {
 	zs := make([]redis.Z, len(members))
 	for i, m := range members {
 		zs[i] = redis.Z{Score: m.Score, Member: m.Member}
@@ -515,14 +433,12 @@ func (r *RedisClient) ZAdd(timeout time.Duration, key string, members ...ZMember
 }
 
 // ZRem 移除有序集合中一个或多个成员
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param members 成员列表
 // @return int64 成功移除的成员数量
 // @return error 错误信息
-func (r *RedisClient) ZRem(timeout time.Duration, key string, members ...string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) ZRem(ctx context.Context, key string, members ...string) (int64, error) {
 	args := make([]interface{}, len(members))
 	for i, m := range members {
 		args[i] = m
@@ -531,28 +447,24 @@ func (r *RedisClient) ZRem(timeout time.Duration, key string, members ...string)
 }
 
 // ZRange 通过索引区间返回有序集合中的成员（按分数从小到大）
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param start 起始下标
 // @param stop 结束下标
 // @return []string 成员列表
 // @return error 错误信息
-func (r *RedisClient) ZRange(timeout time.Duration, key string, start, stop int64) ([]string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) ZRange(ctx context.Context, key string, start, stop int64) ([]string, error) {
 	return r.Client.ZRange(ctx, key, start, stop).Result()
 }
 
 // ZRangeWithScores 通过索引区间返回有序集合中的成员及分数
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param start 起始下标
 // @param stop 结束下标
 // @return []ZMember 成员及分数列表
 // @return error 错误信息
-func (r *RedisClient) ZRangeWithScores(timeout time.Duration, key string, start, stop int64) ([]ZMember, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) ZRangeWithScores(ctx context.Context, key string, start, stop int64) ([]ZMember, error) {
 	zs, err := r.Client.ZRangeWithScores(ctx, key, start, stop).Result()
 	if err != nil {
 		return nil, err
@@ -566,15 +478,13 @@ func (r *RedisClient) ZRangeWithScores(timeout time.Duration, key string, start,
 }
 
 // ZScore 返回有序集合成员的分数
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param member 成员
 // @return float64 分数
 // @return bool 成员是否存在
 // @return error 错误信息
-func (r *RedisClient) ZScore(timeout time.Duration, key string, member string) (float64, bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) ZScore(ctx context.Context, key string, member string) (float64, bool, error) {
 	val, err := r.Client.ZScore(ctx, key, member).Result()
 	if err == redis.Nil {
 		return 0, false, nil
@@ -586,26 +496,22 @@ func (r *RedisClient) ZScore(timeout time.Duration, key string, member string) (
 }
 
 // ZCard 获取有序集合的成员数量
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @return int64 成员数量
 // @return error 错误信息
-func (r *RedisClient) ZCard(timeout time.Duration, key string) (int64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) ZCard(ctx context.Context, key string) (int64, error) {
 	return r.Client.ZCard(ctx, key).Result()
 }
 
 // ZRank 返回有序集合成员的排名（按分数从小到大，从 0 开始）
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param member 成员
 // @return int64 排名
 // @return bool 成员是否存在
 // @return error 错误信息
-func (r *RedisClient) ZRank(timeout time.Duration, key string, member string) (int64, bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) ZRank(ctx context.Context, key string, member string) (int64, bool, error) {
 	val, err := r.Client.ZRank(ctx, key, member).Result()
 	if err == redis.Nil {
 		return 0, false, nil
@@ -617,14 +523,12 @@ func (r *RedisClient) ZRank(timeout time.Duration, key string, member string) (i
 }
 
 // ZIncrBy 为有序集合成员的分数加上增量
-// @param timeout 操作超时时间
+// @param ctx 请求上下文（超时/取消由上层控制）
 // @param key key
 // @param increment 增量
 // @param member 成员
 // @return float64 增加后的分数
 // @return error 错误信息
-func (r *RedisClient) ZIncrBy(timeout time.Duration, key string, increment float64, member string) (float64, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+func (r *RedisClient) ZIncrBy(ctx context.Context, key string, increment float64, member string) (float64, error) {
 	return r.Client.ZIncrBy(ctx, key, increment, member).Result()
 }

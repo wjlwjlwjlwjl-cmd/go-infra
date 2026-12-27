@@ -1,15 +1,24 @@
 package redis
 
 import (
+	"context"
 	"testing"
 	"time"
 )
 
 const testTimeout = 3 * time.Second
 
+
+func testCtx(t *testing.T) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), testTimeout)
+	t.Cleanup(cancel)
+	return ctx
+}
+
 func TestRedisClient(t *testing.T) {
 	client := &RedisClient{}
-	err := client.InitClient("127.0.0.1:6379")
+	err := client.InitClient(testCtx(t), "127.0.0.1:6379")
 	if err != nil {
 		t.Fatalf("InitClient failed: %v", err)
 	}
@@ -26,15 +35,16 @@ func TestRedisClient(t *testing.T) {
 
 func testKey(client *RedisClient) func(t *testing.T) {
 	return func(t *testing.T) {
+		ctx := testCtx(t)
 		key := "go-infra:test:key"
-		defer client.Del(testTimeout, key)
+		defer client.Del(ctx, key)
 
-		err := client.Set(testTimeout, key, "v")
+		err := client.Set(ctx, key, "v", 0)
 		if err != nil {
 			t.Fatalf("Set failed: %v", err)
 		}
 
-		n, err := client.Exists(testTimeout, key)
+		n, err := client.Exists(ctx, key)
 		if err != nil {
 			t.Fatalf("Exists failed: %v", err)
 		}
@@ -43,7 +53,7 @@ func testKey(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("Exists success: %d", n)
 
-		ok, err := client.Expire(testTimeout, key, 10*time.Second)
+		ok, err := client.Expire(ctx, key, 10*time.Second)
 		if err != nil {
 			t.Fatalf("Expire failed: %v", err)
 		}
@@ -52,7 +62,7 @@ func testKey(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("Expire success")
 
-		ttl, err := client.TTL(testTimeout, key)
+		ttl, err := client.TTL(ctx, key)
 		if err != nil {
 			t.Fatalf("TTL failed: %v", err)
 		}
@@ -61,7 +71,7 @@ func testKey(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("TTL success: %v", ttl)
 
-		deleted, err := client.Del(testTimeout, key)
+		deleted, err := client.Del(ctx, key)
 		if err != nil {
 			t.Fatalf("Del failed: %v", err)
 		}
@@ -74,21 +84,22 @@ func testKey(client *RedisClient) func(t *testing.T) {
 
 func testString(client *RedisClient) func(t *testing.T) {
 	return func(t *testing.T) {
+		ctx := testCtx(t)
 		key := "go-infra:test:string"
 		keyNX := "go-infra:test:string:nx"
 		keyEx := "go-infra:test:string:ex"
 		keyIncr := "go-infra:test:string:incr"
 		keyM1 := "go-infra:test:string:m1"
 		keyM2 := "go-infra:test:string:m2"
-		defer client.Del(testTimeout, key, keyNX, keyEx, keyIncr, keyM1, keyM2)
+		defer client.Del(ctx, key, keyNX, keyEx, keyIncr, keyM1, keyM2)
 
-		err := client.Set(testTimeout, key, "hello")
+		err := client.Set(ctx, key, "hello", 0)
 		if err != nil {
 			t.Fatalf("Set failed: %v", err)
 		}
 		t.Logf("Set success")
 
-		val, err := client.Get(testTimeout, key)
+		val, err := client.Get(ctx, key)
 		if err != nil {
 			t.Fatalf("Get failed: %v", err)
 		}
@@ -97,7 +108,7 @@ func testString(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("Get success: %s", val)
 
-		missing, err := client.Get(testTimeout, "go-infra:test:string:missing")
+		missing, err := client.Get(ctx, "go-infra:test:string:missing")
 		if err != nil {
 			t.Fatalf("Get missing failed: %v", err)
 		}
@@ -106,14 +117,14 @@ func testString(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("Get missing success")
 
-		ok, err := client.SetNX(testTimeout, keyNX, "nx")
+		ok, err := client.SetNX(ctx, keyNX, "nx")
 		if err != nil {
 			t.Fatalf("SetNX failed: %v", err)
 		}
 		if !ok {
 			t.Fatalf("SetNX first want true")
 		}
-		ok, err = client.SetNX(testTimeout, keyNX, "nx2")
+		ok, err = client.SetNX(ctx, keyNX, "nx2")
 		if err != nil {
 			t.Fatalf("SetNX second failed: %v", err)
 		}
@@ -122,20 +133,20 @@ func testString(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("SetNX success")
 
-		err = client.SetEx(testTimeout, keyEx, "ex", 10*time.Second)
+		err = client.Set(ctx, keyEx, "ex", 10*time.Second)
 		if err != nil {
-			t.Fatalf("SetEx failed: %v", err)
+			t.Fatalf("Set with expiration failed: %v", err)
 		}
-		t.Logf("SetEx success")
+		t.Logf("Set with expiration success")
 
-		n, err := client.Incr(testTimeout, keyIncr)
+		n, err := client.Incr(ctx, keyIncr)
 		if err != nil {
 			t.Fatalf("Incr failed: %v", err)
 		}
 		if n != 1 {
 			t.Fatalf("Incr want 1, got %d", n)
 		}
-		n, err = client.Decr(testTimeout, keyIncr)
+		n, err = client.Decr(ctx, keyIncr)
 		if err != nil {
 			t.Fatalf("Decr failed: %v", err)
 		}
@@ -144,11 +155,11 @@ func testString(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("Incr/Decr success")
 
-		err = client.MSet(testTimeout, keyM1, "a", keyM2, "b")
+		err = client.MSet(ctx, keyM1, "a", keyM2, "b")
 		if err != nil {
 			t.Fatalf("MSet failed: %v", err)
 		}
-		vals, err := client.MGet(testTimeout, keyM1, keyM2, "go-infra:test:string:m-missing")
+		vals, err := client.MGet(ctx, keyM1, keyM2, "go-infra:test:string:m-missing")
 		if err != nil {
 			t.Fatalf("MGet failed: %v", err)
 		}
@@ -161,10 +172,11 @@ func testString(client *RedisClient) func(t *testing.T) {
 
 func testList(client *RedisClient) func(t *testing.T) {
 	return func(t *testing.T) {
+		ctx := testCtx(t)
 		key := "go-infra:test:list"
-		defer client.Del(testTimeout, key)
+		defer client.Del(ctx, key)
 
-		n, err := client.RPush(testTimeout, key, "a", "b")
+		n, err := client.RPush(ctx, key, "a", "b")
 		if err != nil {
 			t.Fatalf("RPush failed: %v", err)
 		}
@@ -173,7 +185,7 @@ func testList(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("RPush success: %d", n)
 
-		n, err = client.LPush(testTimeout, key, "z")
+		n, err = client.LPush(ctx, key, "z")
 		if err != nil {
 			t.Fatalf("LPush failed: %v", err)
 		}
@@ -182,7 +194,7 @@ func testList(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("LPush success: %d", n)
 
-		length, err := client.LLen(testTimeout, key)
+		length, err := client.LLen(ctx, key)
 		if err != nil {
 			t.Fatalf("LLen failed: %v", err)
 		}
@@ -191,7 +203,7 @@ func testList(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("LLen success: %d", length)
 
-		idx, err := client.LIndex(testTimeout, key, 0)
+		idx, err := client.LIndex(ctx, key, 0)
 		if err != nil {
 			t.Fatalf("LIndex failed: %v", err)
 		}
@@ -200,7 +212,7 @@ func testList(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("LIndex success: %s", idx)
 
-		rangeVals, err := client.LRange(testTimeout, key, 0, -1)
+		rangeVals, err := client.LRange(ctx, key, 0, -1)
 		if err != nil {
 			t.Fatalf("LRange failed: %v", err)
 		}
@@ -209,13 +221,13 @@ func testList(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("LRange success: %v", rangeVals)
 
-		err = client.LTrim(testTimeout, key, 1, -1)
+		err = client.LTrim(ctx, key, 1, -1)
 		if err != nil {
 			t.Fatalf("LTrim failed: %v", err)
 		}
 		t.Logf("LTrim success")
 
-		left, err := client.LPop(testTimeout, key)
+		left, err := client.LPop(ctx, key)
 		if err != nil {
 			t.Fatalf("LPop failed: %v", err)
 		}
@@ -224,7 +236,7 @@ func testList(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("LPop success: %s", left)
 
-		right, err := client.RPop(testTimeout, key)
+		right, err := client.RPop(ctx, key)
 		if err != nil {
 			t.Fatalf("RPop failed: %v", err)
 		}
@@ -233,7 +245,7 @@ func testList(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("RPop success: %s", right)
 
-		empty, err := client.LPop(testTimeout, key)
+		empty, err := client.LPop(ctx, key)
 		if err != nil {
 			t.Fatalf("LPop empty failed: %v", err)
 		}
@@ -246,10 +258,11 @@ func testList(client *RedisClient) func(t *testing.T) {
 
 func testSet(client *RedisClient) func(t *testing.T) {
 	return func(t *testing.T) {
+		ctx := testCtx(t)
 		key := "go-infra:test:set"
-		defer client.Del(testTimeout, key)
+		defer client.Del(ctx, key)
 
-		n, err := client.SAdd(testTimeout, key, "m1", "m2", "m3")
+		n, err := client.SAdd(ctx, key, "m1", "m2", "m3")
 		if err != nil {
 			t.Fatalf("SAdd failed: %v", err)
 		}
@@ -258,7 +271,7 @@ func testSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("SAdd success: %d", n)
 
-		ok, err := client.SIsMember(testTimeout, key, "m1")
+		ok, err := client.SIsMember(ctx, key, "m1")
 		if err != nil {
 			t.Fatalf("SIsMember failed: %v", err)
 		}
@@ -267,7 +280,7 @@ func testSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("SIsMember success")
 
-		card, err := client.SCard(testTimeout, key)
+		card, err := client.SCard(ctx, key)
 		if err != nil {
 			t.Fatalf("SCard failed: %v", err)
 		}
@@ -276,7 +289,7 @@ func testSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("SCard success: %d", card)
 
-		members, err := client.SMembers(testTimeout, key)
+		members, err := client.SMembers(ctx, key)
 		if err != nil {
 			t.Fatalf("SMembers failed: %v", err)
 		}
@@ -285,7 +298,7 @@ func testSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("SMembers success: %v", members)
 
-		removed, err := client.SRem(testTimeout, key, "m3")
+		removed, err := client.SRem(ctx, key, "m3")
 		if err != nil {
 			t.Fatalf("SRem failed: %v", err)
 		}
@@ -294,7 +307,7 @@ func testSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("SRem success: %d", removed)
 
-		popped, err := client.SPop(testTimeout, key)
+		popped, err := client.SPop(ctx, key)
 		if err != nil {
 			t.Fatalf("SPop failed: %v", err)
 		}
@@ -303,7 +316,7 @@ func testSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("SPop success: %s", popped)
 
-		empty, err := client.SPop(testTimeout, "go-infra:test:set:empty")
+		empty, err := client.SPop(ctx, "go-infra:test:set:empty")
 		if err != nil {
 			t.Fatalf("SPop empty failed: %v", err)
 		}
@@ -316,10 +329,11 @@ func testSet(client *RedisClient) func(t *testing.T) {
 
 func testHash(client *RedisClient) func(t *testing.T) {
 	return func(t *testing.T) {
+		ctx := testCtx(t)
 		key := "go-infra:test:hash"
-		defer client.Del(testTimeout, key)
+		defer client.Del(ctx, key)
 
-		n, err := client.HSet(testTimeout, key, "f1", "v1", "f2", "v2")
+		n, err := client.HSet(ctx, key, "f1", "v1", "f2", "v2")
 		if err != nil {
 			t.Fatalf("HSet failed: %v", err)
 		}
@@ -328,7 +342,7 @@ func testHash(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("HSet success: %d", n)
 
-		val, err := client.HGet(testTimeout, key, "f1")
+		val, err := client.HGet(ctx, key, "f1")
 		if err != nil {
 			t.Fatalf("HGet failed: %v", err)
 		}
@@ -337,7 +351,7 @@ func testHash(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("HGet success: %s", val)
 
-		missing, err := client.HGet(testTimeout, key, "missing")
+		missing, err := client.HGet(ctx, key, "missing")
 		if err != nil {
 			t.Fatalf("HGet missing failed: %v", err)
 		}
@@ -346,7 +360,7 @@ func testHash(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("HGet missing success")
 
-		all, err := client.HGetAll(testTimeout, key)
+		all, err := client.HGetAll(ctx, key)
 		if err != nil {
 			t.Fatalf("HGetAll failed: %v", err)
 		}
@@ -355,7 +369,7 @@ func testHash(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("HGetAll success: %v", all)
 
-		exists, err := client.HExists(testTimeout, key, "f1")
+		exists, err := client.HExists(ctx, key, "f1")
 		if err != nil {
 			t.Fatalf("HExists failed: %v", err)
 		}
@@ -364,7 +378,7 @@ func testHash(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("HExists success")
 
-		keys, err := client.HKeys(testTimeout, key)
+		keys, err := client.HKeys(ctx, key)
 		if err != nil {
 			t.Fatalf("HKeys failed: %v", err)
 		}
@@ -373,7 +387,7 @@ func testHash(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("HKeys success: %v", keys)
 
-		length, err := client.HLen(testTimeout, key)
+		length, err := client.HLen(ctx, key)
 		if err != nil {
 			t.Fatalf("HLen failed: %v", err)
 		}
@@ -382,7 +396,7 @@ func testHash(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("HLen success: %d", length)
 
-		incr, err := client.HIncrBy(testTimeout, key, "cnt", 5)
+		incr, err := client.HIncrBy(ctx, key, "cnt", 5)
 		if err != nil {
 			t.Fatalf("HIncrBy failed: %v", err)
 		}
@@ -391,7 +405,7 @@ func testHash(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("HIncrBy success: %d", incr)
 
-		deleted, err := client.HDel(testTimeout, key, "f2")
+		deleted, err := client.HDel(ctx, key, "f2")
 		if err != nil {
 			t.Fatalf("HDel failed: %v", err)
 		}
@@ -404,10 +418,11 @@ func testHash(client *RedisClient) func(t *testing.T) {
 
 func testZSet(client *RedisClient) func(t *testing.T) {
 	return func(t *testing.T) {
+		ctx := testCtx(t)
 		key := "go-infra:test:zset"
-		defer client.Del(testTimeout, key)
+		defer client.Del(ctx, key)
 
-		n, err := client.ZAdd(testTimeout, key,
+		n, err := client.ZAdd(ctx, key,
 			ZMember{Score: 0, Member: "zero"},
 			ZMember{Score: 1, Member: "a"},
 			ZMember{Score: 2, Member: "b"},
@@ -421,7 +436,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZAdd success: %d", n)
 
-		score, ok, err := client.ZScore(testTimeout, key, "b")
+		score, ok, err := client.ZScore(ctx, key, "b")
 		if err != nil {
 			t.Fatalf("ZScore failed: %v", err)
 		}
@@ -430,7 +445,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZScore success: %v", score)
 
-		zeroScore, ok, err := client.ZScore(testTimeout, key, "zero")
+		zeroScore, ok, err := client.ZScore(ctx, key, "zero")
 		if err != nil {
 			t.Fatalf("ZScore zero failed: %v", err)
 		}
@@ -439,7 +454,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZScore zero success: %v ok=%v", zeroScore, ok)
 
-		missingScore, ok, err := client.ZScore(testTimeout, key, "missing")
+		missingScore, ok, err := client.ZScore(ctx, key, "missing")
 		if err != nil {
 			t.Fatalf("ZScore missing failed: %v", err)
 		}
@@ -448,7 +463,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZScore missing success: ok=%v", ok)
 
-		card, err := client.ZCard(testTimeout, key)
+		card, err := client.ZCard(ctx, key)
 		if err != nil {
 			t.Fatalf("ZCard failed: %v", err)
 		}
@@ -457,7 +472,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZCard success: %d", card)
 
-		rank, ok, err := client.ZRank(testTimeout, key, "zero")
+		rank, ok, err := client.ZRank(ctx, key, "zero")
 		if err != nil {
 			t.Fatalf("ZRank failed: %v", err)
 		}
@@ -466,7 +481,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZRank success: %d ok=%v", rank, ok)
 
-		missingRank, ok, err := client.ZRank(testTimeout, key, "missing")
+		missingRank, ok, err := client.ZRank(ctx, key, "missing")
 		if err != nil {
 			t.Fatalf("ZRank missing failed: %v", err)
 		}
@@ -475,7 +490,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZRank missing success: ok=%v", ok)
 
-		members, err := client.ZRange(testTimeout, key, 0, -1)
+		members, err := client.ZRange(ctx, key, 0, -1)
 		if err != nil {
 			t.Fatalf("ZRange failed: %v", err)
 		}
@@ -484,7 +499,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZRange success: %v", members)
 
-		withScores, err := client.ZRangeWithScores(testTimeout, key, 0, -1)
+		withScores, err := client.ZRangeWithScores(ctx, key, 0, -1)
 		if err != nil {
 			t.Fatalf("ZRangeWithScores failed: %v", err)
 		}
@@ -494,7 +509,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZRangeWithScores success: %+v", withScores)
 
-		newScore, err := client.ZIncrBy(testTimeout, key, 1.5, "a")
+		newScore, err := client.ZIncrBy(ctx, key, 1.5, "a")
 		if err != nil {
 			t.Fatalf("ZIncrBy failed: %v", err)
 		}
@@ -503,7 +518,7 @@ func testZSet(client *RedisClient) func(t *testing.T) {
 		}
 		t.Logf("ZIncrBy success: %v", newScore)
 
-		removed, err := client.ZRem(testTimeout, key, "c")
+		removed, err := client.ZRem(ctx, key, "c")
 		if err != nil {
 			t.Fatalf("ZRem failed: %v", err)
 		}

@@ -2,8 +2,9 @@ package main
 
 import (
 	"go-infra/pkg/postgres"
-	"go-infra/services/user-service/internel/user"
 	"log"
+
+	"go-infra/services/user-service/internel/model"
 )
 
 func main() {
