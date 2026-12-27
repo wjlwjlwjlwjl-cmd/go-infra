@@ -15,3 +15,6 @@ CREATE TABLE "users" (
 );
 
 create index idx_users_search_vector on users using GIN (search_vector);
+CREATE INDEX IF NOT EXISTS "idx_users_nickname" ON "users" ("nickname");
+CREATE UNIQUE INDEX IF NOT EXISTS "idx_users_email" ON "users" ("email");
+CREATE UNIQUE INDEX IF NOT EXISTS "idx_users_user_id" ON "users" ("user_id");
