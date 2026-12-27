@@ -24,11 +24,12 @@ services:
       - "5432:5432"
     environment:
       POSTGRES_PASSWORD: 123
-      POSTGRES_DB: nacos
+      POSTGRES_DB: test_db
       POSTGRES_USER: diinkikot
       TZ: Asia/Shanghai
     restart: always
     volumes:
+      - ./postgres:/docker-entrypoint-initdb.d:ro
       - postgres_data:/var/lib/postgresql/data
     networks:
       - infra_network

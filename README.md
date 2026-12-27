@@ -16,8 +16,11 @@
 # 一、Postgres
 
 > [gorm](https://gorm.io/zh_CN/)
+> gorm 无法生成全文索引列，需要自己手动配置一下生成的sql，手动导入
 
 - postgres 连接类
+- tools/migrate-gen 中放了建表 SQL 工具
+- 数据库容器建立时，自动建立表结构、zhparser 扩展和分词配置
 
 # 二、RabbitMQ
 
@@ -131,3 +134,5 @@
 * 服务端主动推送消息
 
 另外值得注意的一点，`Gorilla WebSocket` 的连接断开判断通过 `ReadMessage` 的异常返回值判断，没有 `websocket++（Cpp  WebSocket 框架）` 的那种 `OnClose` 回调函数
+
+# 十一、通用 B、C 端用户管理

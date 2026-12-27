@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"fmt"
-	"log"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -20,6 +19,7 @@ type PostgresClient struct {
 // @param password 数据库密码
 // @param dbname 数据库名称
 // @param port 数据库端口
+// @param dryRun 是否只打印建表sql
 // @return *gorm.DB 数据库连接
 // @return error 错误信息
 func (p *PostgresClient) Init(
@@ -28,22 +28,34 @@ func (p *PostgresClient) Init(
 	password string,
 	dbname string,
 	port uint,
+	dryRun bool,
 ) error {
 	dsn := fmt.Sprintf(dsn_template, host, user, password, dbname, port)
 
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		DryRun: dryRun,
+	})
 	if err != nil {
-		log.Fatal("gorm init fail : ", err)
+		return err
 	}
 
 	sqlDB, err := db.DB()
 	if err != nil {
-		log.Fatal("get pg db fail: ", err)
+		return err
 	}
 
 	if err := sqlDB.Ping(); err != nil {
-		log.Fatal("ping db fail: ", err)
+		return err
 	}
 
-	return err
+	p.DB = db
+	return nil
+}
+
+// 自动导入表结构（行内的修改不会同步，新增的行、列会进行同步）
+func (p *PostgresClient) TBMigrate(v any) error {
+	if err := p.DB.AutoMigrate(v); err != nil {
+		return err
+	}
+	return nil
 }

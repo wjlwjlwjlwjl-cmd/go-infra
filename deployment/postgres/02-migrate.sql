@@ -1,0 +1,17 @@
+CREATE TABLE "users" (
+    "id" bigserial,
+    "user_id" bigint NOT NULL,
+    "nickname" varchar(100) NOT NULL,
+    "password" varchar(100) NOT NULL,
+    "email" varchar(100) NOT NULL,
+    "description" text,
+    "school" varchar(100),
+    "major" varchar(100),
+    "status" smallint DEFAULT 1,
+    "search_vector" tsvector generated always as (to_tsvector('chinese', nickname)) stored,
+    "created_at" timestamptz,
+    "updated_at" timestamptz,
+    PRIMARY KEY ("id")
+);
+
+create index idx_users_search_vector on users using GIN (search_vector);
