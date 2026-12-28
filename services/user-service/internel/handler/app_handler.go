@@ -5,6 +5,7 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"unicode/utf8"
 
@@ -83,7 +84,7 @@ func (handler *UserHandlerApp) LoginByNicknameApp(c *gin.Context) {
 	}
 }
 
-func (handler *UserHandlerApp) LoginByEmailApp(c* gin.Context) {
+func (handler *UserHandlerApp) LoginByEmailApp(c *gin.Context) {
 	email := c.PostForm("email")
 	password := c.PostForm("password")
 
@@ -114,12 +115,40 @@ func (handler *UserHandlerApp) LoginByEmailApp(c* gin.Context) {
 	}
 }
 
-func (handler *UserHandlerApp) CreateUserApp(c *gin.Context){
+// 发送邮箱验证码
+func (handler *UserHandlerApp) SendVerificationCode(c *gin.Context) {
+	email := c.PostForm("email")
+	if email == "" {
+		c.JSON(http.StatusBadRequest, common.Response{
+			Code: constants.INVALID_PARAM, 
+			ErrMsg: constants.GetErrMsg(constants.INVALID_PARAM),
+		})
+		return
+	}
+	code := handler.service.SendVerificationCode(context.Background(), email)
+	if code == constants.INTERNAL_SERVER_ERROR {
+		fmt.Println(code, constants.GetErrMsg(code))
+		c.JSON(http.StatusInternalServerError, common.Response{
+			Code: code,
+			ErrMsg: constants.GetErrMsg(code),
+		})
+		return
+	} else {
+		c.JSON(http.StatusOK, common.Response{
+			Code: code,
+			ErrMsg: constants.GetErrMsg(code),
+		})
+		return
+	}
+}
+
+func (handler *UserHandlerApp) CreateUserApp(c *gin.Context) {
 	nickname := c.PostForm("nickname")
 	password := c.PostForm("password")
 	email := c.PostForm("email")
+	verification_code := c.PostForm("code")
 
-	if nickname == "" || password == "" || email == "" {
+	if nickname == "" || password == "" || email == "" || verification_code == "" {
 		c.JSON(http.StatusBadRequest, common.Response{
 			Code:   constants.INVALID_PARAM,
 			ErrMsg: constants.GetErrMsg(constants.INVALID_PARAM),
@@ -127,7 +156,7 @@ func (handler *UserHandlerApp) CreateUserApp(c *gin.Context){
 		return
 	}
 
-	code := handler.service.CreateUser(context.Background(), nickname, password, email, 0)
+	code := handler.service.CreateUser(context.Background(), nickname, password, email, verification_code, 0)
 	if code == constants.INTERNAL_SERVER_ERROR {
 		c.JSON(http.StatusInternalServerError,
 			common.Response{
@@ -145,9 +174,9 @@ func (handler *UserHandlerApp) CreateUserApp(c *gin.Context){
 
 func (handler *UserHandlerApp) SetUserDescriptionApp(c *gin.Context) {
 	user_id := c.GetHeader(constants.USER_ID_HEADER)
-	if user_id == ""{
+	if user_id == "" {
 		c.JSON(http.StatusUnauthorized, common.Response{
-			Code: constants.UNAUTHORIZED,
+			Code:   constants.UNAUTHORIZED,
 			ErrMsg: constants.GetErrMsg(constants.UNAUTHORIZED),
 		})
 	}
@@ -180,9 +209,9 @@ func (handler *UserHandlerApp) SetUserDescriptionApp(c *gin.Context) {
 
 func (handler *UserHandlerApp) SetUserSchoolApp(c *gin.Context) {
 	user_id := c.GetHeader(constants.USER_ID_HEADER)
-	if user_id == ""{
+	if user_id == "" {
 		c.JSON(http.StatusUnauthorized, common.Response{
-			Code: constants.UNAUTHORIZED,
+			Code:   constants.UNAUTHORIZED,
 			ErrMsg: constants.GetErrMsg(constants.UNAUTHORIZED),
 		})
 	}
@@ -214,9 +243,9 @@ func (handler *UserHandlerApp) SetUserSchoolApp(c *gin.Context) {
 
 func (handler *UserHandlerApp) SetUserMajorApp(c *gin.Context) {
 	user_id := c.GetHeader(constants.USER_ID_HEADER)
-	if user_id == ""{
+	if user_id == "" {
 		c.JSON(http.StatusUnauthorized, common.Response{
-			Code: constants.UNAUTHORIZED,
+			Code:   constants.UNAUTHORIZED,
 			ErrMsg: constants.GetErrMsg(constants.UNAUTHORIZED),
 		})
 	}

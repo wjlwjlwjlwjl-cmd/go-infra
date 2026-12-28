@@ -12,4 +12,5 @@ func BindAdminRouter(admin_router *gin.RouterGroup, admin_handler *handler.UserH
 	admin_router.POST("/login_by_nickname", admin_handler.LoginByNicknameAdmin)
 	admin_router.POST("/login_by_email", admin_handler.LoginByEmailAdmin)
 	admin_router.POST("/create_user_admin", admin_handler.CreateUserAdmin)
+	admin_router.POST("/set_user_status", admin_handler.SetUserStatus)
 }

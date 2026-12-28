@@ -1,0 +1,18 @@
+server:
+  port: 8000
+  gin_mode: release
+
+postgres:
+  host: 127.0.0.1
+  user: diinkikot
+  password: "123"
+  dbname: test_db
+  port: 5432
+  dry_run: false
+
+redis:
+  addr: 127.0.0.1:6379
+
+mail:
+  host: smtp.qq.com
+  port: 587

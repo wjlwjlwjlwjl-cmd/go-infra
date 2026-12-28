@@ -3,11 +3,13 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"go-infra/pkg/bcrypt"
 	"go-infra/pkg/constants"
 	"go-infra/pkg/jwt"
+	"go-infra/pkg/mail"
 	"go-infra/pkg/random"
 	"go-infra/pkg/redis"
 	"go-infra/services/user-service/internel/common"
@@ -19,18 +21,20 @@ import (
 type UserService struct {
 	repository *repository.UserRepository
 	redis_cli  *redis.RedisClient // 用来完成缓存键设置
+	mail_cli   *mail.MailSender   // 用来发送邮件
 }
 
 // 初始化服务端
-func (service *UserService) Init(repository *repository.UserRepository, redis_cli *redis.RedisClient) {
+func (service *UserService) Init(repository *repository.UserRepository, redis_cli *redis.RedisClient, mail_cli *mail.MailSender) {
 	service.repository = repository
 	service.redis_cli = redis_cli
+	service.mail_cli = mail_cli
 }
 
-// NewUserService 装配 repository 与 Redis 客户端（main / 集成测试共用）。
-func NewUserService(repository *repository.UserRepository, redis_cli *redis.RedisClient) *UserService {
+// NewUserService 装配 repository、Redis 客户端、mail sender
+func NewUserService(repository *repository.UserRepository, redis_cli *redis.RedisClient, mail_cli *mail.MailSender) *UserService {
 	s := &UserService{}
-	s.Init(repository, redis_cli)
+	s.Init(repository, redis_cli, mail_cli)
 	return s
 }
 
@@ -90,14 +94,61 @@ func (service *UserService) LoginByEmail(ctx context.Context, email string, pass
 	}
 }
 
+// 发送验证码
+func (service *UserService) SendVerificationCode(ctx context.Context, email string) int {
+	// 发送验证码
+	code, err := random.GetRandomCode()
+	if err != nil {
+		slog.Error("Get verification code failed", "error", err)
+		return constants.INTERNAL_SERVER_ERROR
+	}
+	mail_content := fmt.Sprintf("您的验证码是：%s", code)
+
+	err = service.mail_cli.SendEmail(email, constants.SUBJECT, mail_content)
+	if err != nil {
+		slog.Error("Send email failed", "error", err)
+		return constants.INTERNAL_SERVER_ERROR
+	}
+
+	// 在 redis 中设置缓存，10 分钟过期
+	key := fmt.Sprintf(constants.VERIFICATION_CODE_KEY, email)
+	exp := time.Duration(constants.VERIFICATION_CODE_KEY_EXPIRE) * time.Minute
+	err = service.redis_cli.Set(context.Background(), key, code, exp)
+	if err != nil {
+		slog.Error("Set verification code failed", "error", err)
+		return constants.INTERNAL_SERVER_ERROR
+	}
+	return constants.SUCCESS
+}
+
 // 创建用户
 func (service *UserService) CreateUser(
 	ctx context.Context,
 	nickname string,
 	password string,
 	email string,
+	verification_code string,
 	role int,
 ) int {
+	if role == int(constants.USER) {
+		// 普通用户需要测试验证码是否合法
+		key := fmt.Sprintf(constants.VERIFICATION_CODE_KEY, email)
+		count, err := service.redis_cli.Exists(context.Background(), key)
+		if err != nil {
+			slog.Error("Get verification code failed", "error", err)
+			return constants.INTERNAL_SERVER_ERROR
+		}
+		if count <= 0 {
+			return constants.INVALID_VERIFICATION_CODE
+		}
+
+		// 清除 redis 中验证码
+		_, err = service.redis_cli.Del(context.Background(), key)
+		if err != nil {
+			return constants.INTERNAL_SERVER_ERROR
+		}
+	}
+
 	saltedPassword, err := bcrypt.GenerateSaltedPassword(password)
 	if err != nil {
 		return constants.INTERNAL_SERVER_ERROR

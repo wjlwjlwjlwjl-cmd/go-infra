@@ -1,6 +1,7 @@
 package main
 
 import (
+	"go-infra/pkg/mail"
 	"go-infra/pkg/postgres"
 	"go-infra/pkg/redis"
 	"go-infra/services/user-service/internel/handler"
@@ -11,13 +12,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func newRouter(pg_cli *postgres.PostgresClient, redis_cli *redis.RedisClient) *gin.Engine {
+func newRouter(pg_cli *postgres.PostgresClient, redis_cli *redis.RedisClient, mail_cli *mail.MailSender) *gin.Engine {
 	router := gin.Default()
 
 	repo := repository.UserRepository{}
 	repo.Init(pg_cli.DB)
 	serv := service.UserService{}
-	serv.Init(&repo, redis_cli)
+	serv.Init(&repo, redis_cli, mail_cli)
 
 	admin_handler := handler.UserHandlerAdmin{}
 	admin_handler.Init(&serv)

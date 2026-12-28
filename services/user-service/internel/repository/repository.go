@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
 
 	"go-infra/pkg/bcrypt"
 	"go-infra/pkg/constants"
@@ -31,7 +31,7 @@ func (repo *UserRepository) GetUserOutline(ctx context.Context) (common.UserOutl
 	count_white, err := gorm.G[model.User](repo.db).Where("status = ?", 1).Count(ctx, "id")
 	count_black, err := gorm.G[model.User](repo.db).Where("status = ?", 0).Count(ctx, "id")
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Get user outline failed", "error", err)
 		return common.UserOutline{}, constants.INTERNAL_SERVER_ERROR
 	}
 	return common.UserOutline{
@@ -49,7 +49,7 @@ func (repo *UserRepository) GetUserOutline(ctx context.Context) (common.UserOutl
 func (repo *UserRepository) GetUserList(ctx context.Context, page int, page_size int) (common.UserList, int) {
 	users, err := gorm.G[model.User](repo.db).Limit(page_size).Offset(page_size * page).Find(ctx)
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Get user list failed", "error", err)
 		return common.UserList{}, constants.INTERNAL_SERVER_ERROR
 	}
 
@@ -72,7 +72,7 @@ func (repo *UserRepository) GetUserList(ctx context.Context, page int, page_size
 
 	total, err := gorm.G[model.User](repo.db).Count(ctx, "id")
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Get user list failed", "error", err)
 		return common.UserList{}, constants.INTERNAL_SERVER_ERROR
 	}
 
@@ -121,7 +121,7 @@ func (repo *UserRepository) LoginByNickname(ctx context.Context, nickName string
 		return constants.USER_NOT_FOUND, ""
 	}
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Login by nickname failed", "error", err)
 		return constants.INTERNAL_SERVER_ERROR, ""
 	}
 
@@ -149,7 +149,7 @@ func (repo *UserRepository) LoginByEmail(ctx context.Context, email string, pass
 		return constants.USER_NOT_FOUND, ""
 	}
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Login by email failed", "error", err)
 		return constants.INTERNAL_SERVER_ERROR, ""
 	}
 
@@ -191,7 +191,7 @@ func (repo *UserRepository) CreateUser(
 		return constants.EMAIL_EXISTS
 	}
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Create user failed", "error", err)
 		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
@@ -211,7 +211,7 @@ func (repo *UserRepository) SetUserDescription(
 		return constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Set user description failed", "error", err)
 		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
@@ -231,7 +231,7 @@ func (repo *UserRepository) SetUserSchool(
 		return constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Set user school failed", "error", err)
 		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
@@ -251,7 +251,7 @@ func (repo *UserRepository) SetUserMajor(
 		return constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Set user major failed", "error", err)
 		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
@@ -271,7 +271,7 @@ func (repo *UserRepository) SetUserStatus(
 		return constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		log.Fatalf("%v\n", err)
+		slog.Error("Set user status failed", "error", err)
 		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS

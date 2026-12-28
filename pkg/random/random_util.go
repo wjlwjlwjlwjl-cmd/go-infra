@@ -5,6 +5,16 @@ import (
 	"encoding/hex"
 )
 
+// GetRandomCode 生成 6 位随机验证码
+func GetRandomCode() (string, error) {
+	b := make([]byte, 3)
+	n, err := rand.Read(b)
+	if err != nil || n != 3 {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}
+
 // GetRandomId12 生成 12 位随机 id
 func GetRandomId12() (string, error) {
 	b := make([]byte, 6) // 6 byte = 48 bit → 12 个 hex 字符

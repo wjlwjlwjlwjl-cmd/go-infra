@@ -135,7 +135,7 @@ func (handler *UserHandlerAdmin) CreateUserAdmin(c *gin.Context){
 		return
 	}
 
-	code := handler.service.CreateUser(context.Background(), nickname, password, email, 1)
+	code := handler.service.CreateUser(context.Background(), nickname, password, email, "", 1)
 	if code == constants.INTERNAL_SERVER_ERROR {
 		c.JSON(http.StatusInternalServerError,
 			common.Response{
@@ -148,5 +148,40 @@ func (handler *UserHandlerAdmin) CreateUserAdmin(c *gin.Context){
 			Code:   code,
 			ErrMsg: constants.GetErrMsg(code),
 		})
+	}
+}
+
+func (handler *UserHandlerAdmin) SetUserStatus(c *gin.Context){
+	user_id := c.PostForm("user_id")
+	status_str := c.PostForm("status")
+
+	if user_id == "" || status_str == ""{
+		c.JSON(http.StatusBadRequest, common.Response{
+			Code: constants.INVALID_PARAM,
+			ErrMsg: constants.GetErrMsg(constants.INVALID_PARAM),
+		})
+		return
+	}
+	status, err := strconv.Atoi(status_str)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, common.Response{
+			Code: constants.INVALID_PARAM,
+			ErrMsg: constants.GetErrMsg(constants.INVALID_PARAM),
+		})
+		return
+	}
+	code := handler.service.SetUserStatus(context.Background(), user_id, status)
+	if code == constants.INTERNAL_SERVER_ERROR {
+		c.JSON(http.StatusInternalServerError, common.Response{
+			Code: code,
+			ErrMsg: constants.GetErrMsg(code),
+		})
+		return
+	} else {
+		c.JSON(http.StatusOK, common.Response{
+			Code: code,
+			ErrMsg: constants.GetErrMsg(code),
+		})
+		return
 	}
 }

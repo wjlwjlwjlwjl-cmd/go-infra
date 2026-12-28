@@ -8,6 +8,7 @@ import (
 
 func BindAppRouter(app_router *gin.RouterGroup, app_handler *handler.UserHandlerApp){
 	app_router.GET("/user_info", app_handler.GetUserInfo)
+	app_router.POST("/send_verification_code", app_handler.SendVerificationCode)
 	app_router.POST("/login_by_nickname", app_handler.LoginByNicknameApp)
 	app_router.POST("/login_by_email", app_handler.LoginByEmailApp)
 	app_router.POST("/create_user", app_handler.CreateUserApp)
