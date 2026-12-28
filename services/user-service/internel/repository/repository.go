@@ -1,13 +1,14 @@
-package user
+package repository
 
 import (
 	"context"
 	"errors"
-	"strconv"
+	"log"
 
 	"go-infra/pkg/bcrypt"
 	"go-infra/pkg/constants"
-	"go-infra/services/user-service/internel/user/common"
+	"go-infra/services/user-service/internel/common"
+	"go-infra/services/user-service/internel/model"
 
 	"gorm.io/gorm"
 )
@@ -22,91 +23,145 @@ func (repo *UserRepository) Init(db *gorm.DB) {
 	repo.db = db
 }
 
+// 用户概括，黑名单用户、白名单用户数目
+// @param ctx context.Context 上下文
+// @return common.UserOutline 用户概括
+// @return int 状态码
+func (repo *UserRepository) GetUserOutline(ctx context.Context) (common.UserOutline, int) {
+	count_white, err := gorm.G[model.User](repo.db).Where("status = ?", 1).Count(ctx, "id")
+	count_black, err := gorm.G[model.User](repo.db).Where("status = ?", 0).Count(ctx, "id")
+	if err != nil {
+		log.Fatalf("%v\n", err)
+		return common.UserOutline{}, constants.INTERNAL_SERVER_ERROR
+	}
+	return common.UserOutline{
+		TotalWhite: count_white,
+		TotalBlack: count_black,
+	}, constants.SUCCESS
+}
+
+// 获取用户列表（分页获取）
+// @param ctx context.Context 上下文
+// @param page int 当前页数
+// @param page_size int 每页条数
+// @return common.UserList 用户列表
+// @return int 状态码
+func (repo *UserRepository) GetUserList(ctx context.Context, page int, page_size int) (common.UserList, int) {
+	users, err := gorm.G[model.User](repo.db).Limit(page_size).Offset(page_size * page).Find(ctx)
+	if err != nil {
+		log.Fatalf("%v\n", err)
+		return common.UserList{}, constants.INTERNAL_SERVER_ERROR
+	}
+
+	usre_manager_info := make([]common.UserManagerInfo, len(users))
+	for i, user := range users {
+		usre_manager_info[i] = common.UserManagerInfo{
+			UserId:      user.UserId,
+			Nickname:    user.Nickname,
+			Email:       user.Email,
+			Avatar:      user.Avatar,
+			Description: user.Description,
+			School:      user.School,
+			Major:       user.Major,
+			Role:        user.Role,
+			CreatedAt:   user.CreatedAt,
+			UpdatedAt:   user.UpdatedAt,
+			Status:      user.Status,
+		}
+	}
+
+	total, err := gorm.G[model.User](repo.db).Count(ctx, "id")
+	if err != nil {
+		log.Fatalf("%v\n", err)
+		return common.UserList{}, constants.INTERNAL_SERVER_ERROR
+	}
+
+	return common.UserList{
+		Users:    usre_manager_info,
+		Total:    total,
+		Page:     page,
+		PageSize: page_size,
+	}, constants.SUCCESS
+}
+
 // 获取用户信息
+// @param ctx context.Context 上下文
 // @param user_id string 用户ID
 // @return UserInfo 用户信息
 // @return int 状态码
-func (repo *UserRepository) GetUserInfo(user_id string) (user.UserInfo, int) {
-	user := User{}
-	err := repo.db.Where("user_id = ?", user_id).First(&user).Error
+func (repo *UserRepository) GetUserInfo(ctx context.Context, user_id string) (common.UserInfo, int) {
+	u, err := gorm.G[model.User](repo.db).Where("user_id = ?", user_id).First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return UserInfo{}, constants.USER_NOT_FOUND
+		return common.UserInfo{}, constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		return UserInfo{}, constants.DATABASE_ERROR
+		return common.UserInfo{}, constants.INTERNAL_SERVER_ERROR
 	}
 
-	user_info := UserInfo{
-		UserId:      user.UserId,
-		Role:        user.Role,
-		Nickname:    user.Nickname,
-		Email:       user.Email,
-		Description: user.Description,
-		School:      user.School,
-		Major:       user.Major,
+	user_info := common.UserInfo{
+		UserId:      u.UserId,
+		Role:        u.Role,
+		Nickname:    u.Nickname,
+		Email:       u.Email,
+		Description: u.Description,
+		School:      u.School,
+		Major:       u.Major,
 	}
 	return user_info, constants.SUCCESS
 }
 
-// 通过昵称登录（会对黑名单用户校验）
+// 通过昵称登录（会对黑名单用户校验，B、C 端用户通用接口）
 // @param nickName string 昵称
 // @param password string （带盐）密码
-// @return bool 是否成功
 // @return int 状态码
 // @return string 用户ID
-func (repo *UserRepository) LoginByNickname(nickName string, password string) (bool, int, string) {
-	context := context.Background()
-	user, err := gorm.G[User](repo.db).Where("nickname = ?", nickName).First(context)
+func (repo *UserRepository) LoginByNickname(ctx context.Context, nickName string, password string, role int8) (int, string) {
+	user, err := gorm.G[model.User](repo.db).Where("nickname = ?", nickName).Where("role = ?", role).First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return false, constants.USER_NOT_FOUND, ""
+		return constants.USER_NOT_FOUND, ""
 	}
 	if err != nil {
-		return false, constants.DATABASE_ERROR, ""
+		log.Fatalf("%v\n", err)
+		return constants.INTERNAL_SERVER_ERROR, ""
 	}
 
 	if user.Status == 0 {
-		return false, constants.USER_BLACK, ""
+		return constants.USER_BLACK, ""
 	}
 
 	ok, err := bcrypt.CompareSaltedPassword(password, user.Password)
-	if err != nil {
-		return false, constants.BCRYPT_ERROR, ""
-	}
-	if !ok {
-		return false, constants.PASSWORD_INCORRECT, ""
+	if err != nil || !ok {
+		return constants.PASSWORD_INCORRECT, ""
 	}
 
-	return true, constants.SUCCESS, strconv.FormatUint(uint64(user.UserId), 10)
+	return constants.SUCCESS, user.UserId
 }
 
-// 通过邮箱登录（会对黑名单用户校验）
+// 通过邮箱登录（会对黑名单用户校验，B、C 端用户通用接口）
 // @param email string 邮箱
 // @param password string （带盐）密码
 // @return bool 是否成功
 // @return int 状态码
 // @return string 用户ID
-func (repo *UserRepository) LoginByEmail(email string, password string) (bool, int, string) {
-	context := context.Background()
-	user, err := gorm.G[User](repo.db).Where("email = ?", email).First(context)
+func (repo *UserRepository) LoginByEmail(ctx context.Context, email string, password string, role int8) (int, string) {
+	user, err := gorm.G[model.User](repo.db).Where("email = ?", email).Where("role = ?", role).First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return false, constants.USER_NOT_FOUND, ""
+		return constants.USER_NOT_FOUND, ""
 	}
 	if err != nil {
-		return false, constants.DATABASE_ERROR, ""
+		log.Fatalf("%v\n", err)
+		return constants.INTERNAL_SERVER_ERROR, ""
 	}
 
 	if user.Status == 0 {
-		return false, constants.USER_BLACK, ""
+		return constants.USER_BLACK, ""
 	}
 
 	ok, err := bcrypt.CompareSaltedPassword(password, user.Password)
-	if err != nil {
-		return false, constants.BCRYPT_ERROR, ""
+	if err != nil || !ok {
+		return constants.PASSWORD_INCORRECT, ""
 	}
-	if !ok {
-		return false, constants.PASSWORD_INCORRECT, ""
-	}
-	return true, constants.SUCCESS, strconv.FormatUint(uint64(user.UserId), 10)
+	return constants.SUCCESS, user.UserId
 }
 
 // 创建用户
@@ -120,21 +175,24 @@ func (repo *UserRepository) CreateUser(
 	nickname string,
 	password string,
 	email string,
-	user_id uint,
+	user_id string,
+	role int,
 ) int {
-	user := User{
+	user := model.User{
 		Nickname: nickname,
 		Password: password,
 		Email:    email,
 		UserId:   user_id,
+		Role:     role,
 	}
 
-	err := gorm.G[User](repo.db).Omit("search_vector").Create(ctx, &user)
+	err := gorm.G[model.User](repo.db).Omit("search_vector").Create(ctx, &user)
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
 		return constants.EMAIL_EXISTS
 	}
 	if err != nil {
-		return constants.DATABASE_ERROR
+		log.Fatalf("%v\n", err)
+		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
 }
@@ -148,12 +206,13 @@ func (repo *UserRepository) SetUserDescription(
 	user_id string,
 	description string,
 ) int {
-	cnt, err := gorm.G[User](repo.db).Where("user_id = ?", user_id).Update(ctx, "description", description)
+	cnt, err := gorm.G[model.User](repo.db).Where("user_id = ?", user_id).Update(ctx, "description", description)
 	if errors.Is(err, gorm.ErrRecordNotFound) || cnt == 0 {
 		return constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		return constants.DATABASE_ERROR
+		log.Fatalf("%v\n", err)
+		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
 }
@@ -167,12 +226,13 @@ func (repo *UserRepository) SetUserSchool(
 	user_id string,
 	school string,
 ) int {
-	cnt, err := gorm.G[User](repo.db).Where("user_id = ?", user_id).Update(ctx, "school", school)
+	cnt, err := gorm.G[model.User](repo.db).Where("user_id = ?", user_id).Update(ctx, "school", school)
 	if errors.Is(err, gorm.ErrRecordNotFound) || cnt == 0 {
 		return constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		return constants.DATABASE_ERROR
+		log.Fatalf("%v\n", err)
+		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
 }
@@ -186,12 +246,13 @@ func (repo *UserRepository) SetUserMajor(
 	user_id string,
 	major string,
 ) int {
-	cnt, err := gorm.G[User](repo.db).Where("user_id = ?", user_id).Update(ctx, "major", major)
+	cnt, err := gorm.G[model.User](repo.db).Where("user_id = ?", user_id).Update(ctx, "major", major)
 	if errors.Is(err, gorm.ErrRecordNotFound) || cnt == 0 {
 		return constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		return constants.DATABASE_ERROR
+		log.Fatalf("%v\n", err)
+		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
 }
@@ -205,12 +266,15 @@ func (repo *UserRepository) SetUserStatus(
 	user_id string,
 	status int,
 ) int {
-	cnt, err := gorm.G[User](repo.db).Where("user_id = ?", user_id).Update(ctx, "status", status)
+	cnt, err := gorm.G[model.User](repo.db).Where("user_id = ?", user_id).Update(ctx, "status", status)
 	if errors.Is(err, gorm.ErrRecordNotFound) || cnt == 0 {
 		return constants.USER_NOT_FOUND
 	}
 	if err != nil {
-		return constants.DATABASE_ERROR
+		log.Fatalf("%v\n", err)
+		return constants.INTERNAL_SERVER_ERROR
 	}
 	return constants.SUCCESS
 }
+
+// 头像的设置后续搭建起文件子服务再做

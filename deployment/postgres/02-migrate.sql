@@ -1,6 +1,8 @@
 CREATE TABLE "users" (
     "id" bigserial,
-    "user_id" bigint NOT NULL,
+    "user_id" varchar(100) NOT NULL,
+    "role" smallint DEFAULT 0,
+    "avatar" varchar(100),
     "nickname" varchar(100) NOT NULL,
     "password" varchar(100) NOT NULL,
     "email" varchar(100) NOT NULL,

@@ -21,7 +21,7 @@ func main() {
 		log.Fatal("init postgres client fail: ", err)
 	}
 
-	if err := client.TBMigrate(user.User{}); err != nil {
+	if err := client.TBMigrate(model.User{}); err != nil {
 		log.Fatal("migrate fail: ", err)
 	}
 }

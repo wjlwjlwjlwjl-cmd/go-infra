@@ -1,62 +1,93 @@
-package user
+package service
 
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"go-infra/pkg/bcrypt"
 	"go-infra/pkg/constants"
+	"go-infra/pkg/jwt"
+	"go-infra/pkg/random"
 	"go-infra/pkg/redis"
-	"time"
+	"go-infra/services/user-service/internel/common"
+	"go-infra/services/user-service/internel/repository"
 )
 
 // 数据库层会返回相应的错误码，这里向上抛即可，handler 自己处理即可
 
 type UserService struct {
-	repository *UserRepository
+	repository *repository.UserRepository
 	redis_cli  *redis.RedisClient // 用来完成缓存键设置
 }
 
 // 初始化服务端
-func (service *UserService) Init(repository *UserRepository) {
+func (service *UserService) Init(repository *repository.UserRepository, redis_cli *redis.RedisClient) {
 	service.repository = repository
+	service.redis_cli = redis_cli
+}
+
+// NewUserService 装配 repository 与 Redis 客户端（main / 集成测试共用）。
+func NewUserService(repository *repository.UserRepository, redis_cli *redis.RedisClient) *UserService {
+	s := &UserService{}
+	s.Init(repository, redis_cli)
+	return s
+}
+
+// 获取用户概览
+func (service *UserService) GetUserOutline(ctx context.Context) (common.UserOutline, int) {
+	return service.repository.GetUserOutline(ctx)
+}
+
+// 获取用户列表（分页获取）
+func (service *UserService) GetUserList(ctx context.Context, page int, page_size int) (common.UserList, int) {
+	return service.repository.GetUserList(ctx, page, page_size)
 }
 
 // 获取用户信息
-func (service *UserService) GetUserInfo(user_id string) (UserInfo, int) {
-	return service.repository.GetUserInfo(user_id)
+func (service *UserService) GetUserInfo(ctx context.Context, user_id string) (common.UserInfo, int) {
+	return service.repository.GetUserInfo(ctx, user_id)
 }
 
 // 通过昵称登陆
-func (service *UserService) LoginByNickname(nickname string, password string) (bool, int) {
-	rst, code, user_id := service.repository.LoginByNickname(nickname, password)
+func (service *UserService) LoginByNickname(ctx context.Context, nickname string, password string, role int8) (string, int) {
+	code, user_id := service.repository.LoginByNickname(ctx, nickname, password, role)
 
 	// 如果登陆成功，则签发 jwt token，并设置 redis 缓存
 	if code == constants.SUCCESS {
-		//token := jwt.NewToken(user_id, )
+		token, err := jwt.NewToken(user_id, constants.Role(role))
+		if err != nil {
+			return "", constants.INTERNAL_SERVER_ERROR
+		}
 
 		key := fmt.Sprintf(constants.TOKEN_KEY, user_id)
 		exp := time.Duration(constants.TOKEN_KEY_EXPIRE) * time.Minute
 		_ = service.redis_cli.Set(context.Background(), key, "", exp)
+		return token, constants.SUCCESS
+	} else {
+		return "", code
 	}
-
-	return rst, code
 }
 
 // 通过邮箱登陆
-func (service *UserService) LoginByEmail(email string, password string) (bool, int) {
+func (service *UserService) LoginByEmail(ctx context.Context, email string, password string, role int8) (string, int) {
 	//return service.repository.LoginByEmail(email, password)
-	rst, code, user_id := service.repository.LoginByEmail(email, password)
+	code, user_id := service.repository.LoginByEmail(ctx, email, password, role)
 
 	// 如果登陆成功，则签发 jwt token，并设置 redis 缓存
 	if code == constants.SUCCESS {
-		//token := jwt.NewToken(user_id, )
+		token, err := jwt.NewToken(user_id, constants.Role(role))
+		if err != nil {
+			return "", constants.INTERNAL_SERVER_ERROR
+		}
 
 		key := fmt.Sprintf(constants.TOKEN_KEY, user_id)
 		exp := time.Duration(constants.TOKEN_KEY_EXPIRE) * time.Minute
 		_ = service.redis_cli.Set(context.Background(), key, "", exp)
+		return token, constants.SUCCESS
+	} else {
+		return "", code
 	}
-
-	return rst, code
 }
 
 // 创建用户
@@ -65,13 +96,19 @@ func (service *UserService) CreateUser(
 	nickname string,
 	password string,
 	email string,
-	user_id uint,
+	role int,
 ) int {
 	saltedPassword, err := bcrypt.GenerateSaltedPassword(password)
 	if err != nil {
-		return constants.BCRYPT_ERROR
+		return constants.INTERNAL_SERVER_ERROR
 	}
-	return service.repository.CreateUser(ctx, nickname, saltedPassword, email, user_id)
+
+	user_id, err := random.GetRandomId12()
+	if err != nil {
+		return constants.INTERNAL_SERVER_ERROR
+	}
+
+	return service.repository.CreateUser(ctx, nickname, saltedPassword, email, user_id, role)
 }
 
 // 设置用户昵称

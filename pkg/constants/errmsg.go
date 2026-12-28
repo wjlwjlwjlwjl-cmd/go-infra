@@ -4,8 +4,8 @@ const (
 	// 成功
 	SUCCESS = 0
 
-	// 公用错误
-	DATABASE_ERROR = 1001
+	// 服务器内部错误
+	INTERNAL_SERVER_ERROR = 1001
 
 	// 接口层错误
 	INVALID_PARAM      = 2001
@@ -16,14 +16,11 @@ const (
 	USER_EXISTS        = 3002
 	USER_BLACK         = 3003
 	EMAIL_EXISTS       = 3004
-	BCRYPT_ERROR       = 3005
 	PASSWORD_INCORRECT = 3006
 )
 
 var errMsg = map[int]string{
 	SUCCESS: "成功",
-
-	DATABASE_ERROR:     "数据库错误",
 
 	INVALID_PARAM:      "请求参数错误",
 	UNAUTHORIZED:       "未授权",
@@ -32,7 +29,6 @@ var errMsg = map[int]string{
 	USER_EXISTS:        "用户已存在",
 	USER_BLACK:         "用户黑名单",
 	EMAIL_EXISTS:       "邮箱已存在",
-	BCRYPT_ERROR:       "加密错误",
 	PASSWORD_INCORRECT: "密码错误",
 }
 
