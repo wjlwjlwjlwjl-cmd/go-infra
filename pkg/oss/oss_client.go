@@ -38,6 +38,9 @@ func (o *OSSClient) InitClient(
 		WithCredentialsProvider(credentials.NewEnvironmentVariableCredentialsProvider()).
 		WithRegion(region_id) // 填写Bucket所在地域
 	o.Client = oss.NewClient(cfg)
+	if o.Client == nil {
+		return errors.New("oss client init fail")
+	}
 	return nil
 }
 
@@ -47,10 +50,11 @@ func (o *OSSClient) InitClient(
 // @return url 预签名上传URL
 // @return error 错误信息
 func (o *OSSClient) PresignedUpload(
+	ctx context.Context,
 	key string,
 	expires int64,
 ) (url string, err error) {
-	presigned_url, err := o.Client.Presign(context.TODO(), &oss.PutObjectRequest{
+	presigned_url, err := o.Client.Presign(ctx, &oss.PutObjectRequest{
 		Key:    &key,
 		Bucket: &o.BucketName,
 	}, oss.PresignExpires(time.Duration(expires)*time.Minute))
@@ -65,10 +69,11 @@ func (o *OSSClient) PresignedUpload(
 // @return url 预签名下载URL
 // @return error 错误信息
 func (o *OSSClient) PresignedDownload(
+	ctx context.Context,
 	key string,
 	expires int64,
 ) (string, error) {
-	presigned_url, err := o.Client.Presign(context.TODO(), &oss.GetObjectRequest{
+	presigned_url, err := o.Client.Presign(ctx, &oss.GetObjectRequest{
 		Bucket: &o.BucketName,
 		Key:    &key,
 	}, oss.PresignExpires(time.Duration(expires)*time.Minute))

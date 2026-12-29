@@ -1,0 +1,7 @@
+server:
+  port: 8001
+  gin_mode: release
+
+oss: 
+  endpoint: cn-shanghai
+  bucket: go-infra-bucket

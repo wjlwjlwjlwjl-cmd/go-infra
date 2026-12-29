@@ -11,13 +11,17 @@ const (
 	INVALID_PARAM = 2001
 	UNAUTHORIZED  = 2002
 
+	// 脚手架错误
+	RANDOM_ID_ERROR = 3001
+	OSS_ERROR       = 3002
+
 	// 用户错误
-	USER_NOT_FOUND            = 3001
-	USER_EXISTS               = 3002
-	USER_BLACK                = 3003
-	EMAIL_EXISTS              = 3004
-	PASSWORD_INCORRECT        = 3006
-	INVALID_VERIFICATION_CODE = 3007
+	USER_NOT_FOUND            = 4001
+	USER_EXISTS               = 4002
+	USER_BLACK                = 4003
+	EMAIL_EXISTS              = 4004
+	PASSWORD_INCORRECT        = 4006
+	INVALID_VERIFICATION_CODE = 4007
 )
 
 var errMsg = map[int]string{
@@ -27,6 +31,9 @@ var errMsg = map[int]string{
 
 	INVALID_PARAM: "请求参数错误",
 	UNAUTHORIZED:  "未授权",
+
+	RANDOM_ID_ERROR: "随机 ID 生成错误",
+	OSS_ERROR:       "OSS 错误",
 
 	USER_NOT_FOUND:            "用户不存在",
 	USER_EXISTS:               "用户已存在",
