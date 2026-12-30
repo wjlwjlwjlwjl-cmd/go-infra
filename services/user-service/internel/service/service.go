@@ -64,7 +64,13 @@ func (service *UserService) LoginByNickname(ctx context.Context, nickname string
 			return "", constants.INTERNAL_SERVER_ERROR
 		}
 
-		key := fmt.Sprintf(constants.TOKEN_KEY, user_id)
+		// 根据角色设置不同的 redis 缓存键
+		var key string
+		if role == int8(constants.ADMIN) {
+			key = fmt.Sprintf(constants.ADMIN_TOKEN_KEY, user_id)
+		} else if role == int8(constants.USER) {
+			key = fmt.Sprintf(constants.USER_TOKEN_KEY, user_id)
+		}
 		exp := time.Duration(constants.TOKEN_KEY_EXPIRE) * time.Minute
 		_ = service.redis_cli.Set(context.Background(), key, "", exp)
 		return token, constants.SUCCESS
@@ -85,7 +91,13 @@ func (service *UserService) LoginByEmail(ctx context.Context, email string, pass
 			return "", constants.INTERNAL_SERVER_ERROR
 		}
 
-		key := fmt.Sprintf(constants.TOKEN_KEY, user_id)
+		// 根据角色设置不同的 redis 缓存键
+		var key string
+		if role == int8(constants.ADMIN) {
+			key = fmt.Sprintf(constants.ADMIN_TOKEN_KEY, user_id)
+		} else if role == int8(constants.USER) {
+			key = fmt.Sprintf(constants.USER_TOKEN_KEY, user_id)
+		}
 		exp := time.Duration(constants.TOKEN_KEY_EXPIRE) * time.Minute
 		_ = service.redis_cli.Set(context.Background(), key, "", exp)
 		return token, constants.SUCCESS

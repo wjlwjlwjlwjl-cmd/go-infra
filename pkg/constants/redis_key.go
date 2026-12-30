@@ -1,7 +1,8 @@
 package constants
 
 const (
-	TOKEN_KEY = "token:%s"
+	ADMIN_TOKEN_KEY = "admin_token:%s"
+	USER_TOKEN_KEY = "user_token:%s"
 	VERIFICATION_CODE_KEY = "verification_code:%s"
 )
 

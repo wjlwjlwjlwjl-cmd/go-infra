@@ -120,7 +120,7 @@ func (n *NacosClient) DeregisterInstance(ip string, port uint64, serviceName str
 	return success, nil
 }
 
-// 根据注册时的权重，随机返回一个健康节点
+// 根据注册时的权重，随机返回一个健康节点（加权随机）
 // @param serviceName 服务名称
 // @return 服务实例列表
 // @return 错误信息
