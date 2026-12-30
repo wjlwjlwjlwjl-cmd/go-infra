@@ -29,14 +29,13 @@ type NacosClient struct {
 // 初始化服务发现客户端
 // @param namespaceId 命名空间ID
 // @param timeoutMs 超时时间
-// @param notLoadCacheAtStart 是否不加载缓存
 // @param username 用户名
 // @param password 密码
-// @param ipAddr 内网ip
+// @param ipAddr nacos server ip
 // @param port 端口
 // @param logLevel 日志级别（建议设置 "warn"）
 func (n *NacosClient) Init(namespaceId string, timeoutMs uint64, username string,
-	password string, logLevel string, ipAddr string, port uint64) error {
+	password string, logLevel string, ip string, port uint64) error {
 
 	client_config := constant.ClientConfig{
 		NamespaceId:          namespaceId,
@@ -50,7 +49,7 @@ func (n *NacosClient) Init(namespaceId string, timeoutMs uint64, username string
 
 	server_configs := []constant.ServerConfig{
 		{
-			IpAddr: ipAddr,
+			IpAddr: ip,
 			Port:   port,
 		},
 	}

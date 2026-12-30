@@ -13,10 +13,12 @@ type Config struct {
 	Postgres PostgresConfig `yaml:"postgres"`
 	Redis    RedisConfig    `yaml:"redis"`
 	Mail     MailConfig     `yaml:"mail"`
+	Nacos    NacosConfig    `yaml:"nacos"`
 }
 
 type ServerConfig struct {
-	Port    int    `yaml:"port"`
+	Ip      string `yaml:"ip"`
+	Port    uint64    `yaml:"port"`
 	GinMode string `yaml:"gin_mode"`
 }
 
@@ -36,6 +38,18 @@ type RedisConfig struct {
 type MailConfig struct {
 	Host string `yaml:"host"`
 	Port int    `yaml:"port"`
+}
+
+type NacosConfig struct {
+	ServiceName string  `yaml:"service_name"` // 服务名
+	Namespace   string  `yaml:"namespace"`    // 命名空间 id
+	TimeoutMs   uint64  `yaml:"timeout_ms"`   // 超时时间
+	User        string  `yaml:"user"`         // 用户名
+	Password    string  `yaml:"password"`     // 密码
+	Ip          string  `yaml:"ip"`           // nacos server ip
+	Port        uint64  `yaml:"port"`         // nacos server port
+	Weight      float64 `yaml:"weight"`       // 权重
+	Ephemeral   bool    `yaml:"ephemeral"`    // 是否临时实例，默认为 false 即可，不健康的由 nacos 剔除下限
 }
 
 func (s ServerConfig) ListenAddr() string {

@@ -9,18 +9,32 @@ import (
 )
 
 type Config struct {
-	Server   ServerConfig   `yaml:"server"`
-	OSS      OSSConfig      `yaml:"oss"`
+	Server ServerConfig `yaml:"server"`
+	OSS    OSSConfig    `yaml:"oss"`
+	Nacos  NacosConfig  `yaml:"nacos"`
 }
 
 type ServerConfig struct {
-	Port    int    `yaml:"port"`
+	Ip      string `yaml:"ip"`
+	Port    uint64 `yaml:"port"`
 	GinMode string `yaml:"gin_mode"`
 }
 
 type OSSConfig struct {
 	Endpoint string `yaml:"endpoint"`
-	Bucket    string `yaml:"bucket"`
+	Bucket   string `yaml:"bucket"`
+}
+
+type NacosConfig struct {
+	ServiceName string  `yaml:"service_name"` // 服务名
+	Namespace   string  `yaml:"namespace"`    // 命名空间 id
+	TimeoutMs   uint64  `yaml:"timeout_ms"`   // 超时时间
+	User        string  `yaml:"user"`         // 用户名
+	Password    string  `yaml:"password"`     // 密码
+	Ip          string  `yaml:"ip"`           // nacos server ip
+	Port        uint64  `yaml:"port"`         // nacos server port
+	Weight      float64 `yaml:"weight"`       // 权重
+	Ephemeral   bool    `yaml:"ephemeral"`    // 是否临时实例，默认为 false 即可，不健康的由 nacos 剔除下限
 }
 
 func (s ServerConfig) ListenAddr() string {

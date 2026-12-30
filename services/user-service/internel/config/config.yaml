@@ -1,5 +1,6 @@
 server:
-  port: 8000
+  ip: 172.18.0.1
+  port: 8002
   gin_mode: release
 
 postgres:
@@ -16,3 +17,14 @@ redis:
 mail:
   host: smtp.qq.com
   port: 587
+
+nacos:
+  service_name: user-service
+  namespace: test_namespace
+  timeout_ms: 10000
+  user: nacos
+  password: nacos
+  ip: 172.18.0.1
+  port: 8848
+  weight: 10
+  ephemeral: true
