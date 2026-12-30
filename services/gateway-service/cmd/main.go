@@ -18,8 +18,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 网关不注册到 nacos
-
 func main() {
 	logger.HandleLogger()
 
@@ -57,22 +55,24 @@ func main() {
 		}
 	}()
 
+	// 使用 nacos 作为服务发现
+	nacosClient := nacos.NacosClient{}
+	err = nacosClient.Init(
+		cfg.Nacos.Namespace,
+		cfg.Nacos.TimeoutMs,
+		cfg.Nacos.User,
+		cfg.Nacos.Password,
+		"warn",
+		cfg.Nacos.Ip,
+		cfg.Nacos.Port,
+	)
+	if err != nil {
+		slog.Error("Failed to initialize nacos client", "error", err)
+		os.Exit(1)
+	}
+
+	// 在yaml 配置中可以开启，默认不将实例注册到 nacos
 	if cfg.Server.RegSelf {
-		// 将实例注册到 nacos
-		nacosClient := nacos.NacosClient{}
-		err = nacosClient.Init(
-			cfg.Nacos.Namespace,
-			cfg.Nacos.TimeoutMs,
-			cfg.Nacos.User,
-			cfg.Nacos.Password,
-			"warn",
-			cfg.Nacos.Ip,
-			cfg.Nacos.Port,
-		)
-		if err != nil {
-			slog.Error("Failed to initialize nacos client", "error", err)
-			os.Exit(1)
-		}
 		ok, err := nacosClient.RegisterInstance(
 			cfg.Server.Ip,
 			cfg.Server.Port,

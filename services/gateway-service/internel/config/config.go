@@ -15,11 +15,12 @@ type Config struct {
 }
 
 type ServerConfig struct {
-	Ip        string   `yaml:"ip"`
-	Port      uint64   `yaml:"port"`
-	GinMode   string   `yaml:"gin_mode"`
-	RegSelf   bool     `yaml:"reg_self"`  // 是否注册网关本身到 nacos
-	Whitelist []string `yaml:"whitelist"` // 鉴权白名单
+	Ip        string            `yaml:"ip"`
+	Port      uint64            `yaml:"port"`
+	GinMode   string            `yaml:"gin_mode"`
+	RegSelf   bool              `yaml:"reg_self"`  // 是否注册网关本身到 nacos
+	Whitelist []string          `yaml:"whitelist"` // 鉴权白名单
+	Routes    []RouteConfigItem `yaml:"routes"`    // 路由配置
 }
 
 type RedisConfig struct {
@@ -36,6 +37,11 @@ type NacosConfig struct {
 	Port        uint64  `yaml:"port"`         // nacos server port
 	Weight      float64 `yaml:"weight"`       // 权重
 	Ephemeral   bool    `yaml:"ephemeral"`    // 是否临时实例，默认为 false 即可，不健康的由 nacos 剔除下限
+}
+
+type RouteConfigItem struct {
+	Prefix  string `yaml:"prefix"`
+	Service string `yaml:"service"`
 }
 
 func (s ServerConfig) ListenAddr() string {

@@ -7,9 +7,12 @@ const (
 	// 服务器内部错误
 	INTERNAL_SERVER_ERROR = 1001
 
-	// 接口层错误
-	INVALID_PARAM = 2001
-	UNAUTHORIZED  = 2002
+	// 网关错误
+	INVALID_PARAM       = 2001
+	UNAUTHORIZED        = 2002
+	RESOURCE_NOT_FOUND  = 2003
+	BAD_GATEWAY         = 2004
+	SERVICE_UNAVAILABLE = 2005
 
 	// 脚手架错误
 	RANDOM_ID_ERROR = 3001
@@ -29,8 +32,11 @@ var errMsg = map[int]string{
 
 	INTERNAL_SERVER_ERROR: "服务器内部错误",
 
-	INVALID_PARAM: "请求参数错误",
-	UNAUTHORIZED:  "未授权",
+	INVALID_PARAM:       "请求参数错误",
+	UNAUTHORIZED:        "未授权",
+	RESOURCE_NOT_FOUND:  "资源不存在",
+	BAD_GATEWAY:         "网关错误",
+	SERVICE_UNAVAILABLE: "服务不可用",
 
 	RANDOM_ID_ERROR: "随机 ID 生成错误",
 	OSS_ERROR:       "OSS 错误",

@@ -22,6 +22,7 @@ type ServiceInstance struct {
 type NacosClient struct {
 	Cli naming_client.INamingClient // 服务发现客户端
 
+	// 这两个字段配合本地缓存使用，但是现在服务发现不使用本地缓存
 	instances map[string][]ServiceInstance // 服务实例列表
 	lock      sync.RWMutex                 // 改动节点列表时使用
 }
