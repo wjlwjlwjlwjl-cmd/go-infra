@@ -2,12 +2,13 @@ server:
   ip: 172.18.0.1
   port: 8000
   gin_mode: release
-  reg_self: true # 是否注册网关本身到 nacos
+  reg_self: false # 是否注册网关本身到 nacos，建议不注册
   whitelist:
     - /app/user_login
     - /app/user_register
     - /admin/user_login
     - /admin/user_register
+    - /health
 
 redis:
   addr: 127.0.0.1:6379

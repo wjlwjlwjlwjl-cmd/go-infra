@@ -46,6 +46,7 @@ func (am *AuthenticateMiddleware) Authenticate(c *gin.Context) {
 				ErrMsg: constants.GetErrMsg(constants.UNAUTHORIZED),
 			})
 			c.Abort() // 缺少 token 直接 401
+			return
 		}
 
 		user_id, err := jwt.GetUserIdFromJWT(token)
@@ -55,6 +56,7 @@ func (am *AuthenticateMiddleware) Authenticate(c *gin.Context) {
 				ErrMsg: constants.GetErrMsg(constants.UNAUTHORIZED),
 			})
 			c.Abort() // 非法 token 直接 401
+			return
 		}
 		role, err := jwt.GetRoleFromJWT(token)
 		if err != nil || role == constants.UNKNOWN {
@@ -63,6 +65,7 @@ func (am *AuthenticateMiddleware) Authenticate(c *gin.Context) {
 				ErrMsg: constants.GetErrMsg(constants.UNAUTHORIZED),
 			})
 			c.Abort() // 非法 token 直接 401
+			return
 		}
 
 		if isAdminPath(path) {
@@ -76,6 +79,7 @@ func (am *AuthenticateMiddleware) Authenticate(c *gin.Context) {
 					ErrMsg: constants.GetErrMsg(constants.INTERNAL_SERVER_ERROR),
 				})
 				c.Abort() // 内部错误直接 500
+				return
 			}
 
 			if cnt <= 0 {
@@ -84,6 +88,7 @@ func (am *AuthenticateMiddleware) Authenticate(c *gin.Context) {
 					ErrMsg: constants.GetErrMsg(constants.UNAUTHORIZED),
 				})
 				c.Abort() // 非法 token 直接 401
+				return
 			}
 		} else {
 			var key string
@@ -103,6 +108,7 @@ func (am *AuthenticateMiddleware) Authenticate(c *gin.Context) {
 					ErrMsg: constants.GetErrMsg(constants.INTERNAL_SERVER_ERROR),
 				})
 				c.Abort() // 内部错误直接 500
+				return
 			}
 			if cnt <= 0 {
 				c.JSON(http.StatusUnauthorized, common.Response{
@@ -110,6 +116,7 @@ func (am *AuthenticateMiddleware) Authenticate(c *gin.Context) {
 					ErrMsg: constants.GetErrMsg(constants.UNAUTHORIZED),
 				})
 				c.Abort() // 非法 token 直接 401
+				return
 			}
 		}
 
