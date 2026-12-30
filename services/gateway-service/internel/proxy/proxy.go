@@ -52,9 +52,11 @@ func (p *Proxy) Forward(c *gin.Context) {
 	}
 	port := int(instance.Port)
 	ip := instance.Ip
-	stripped_path := stripServicePrefix(raw_path, svc_name)
+	prefix := firstSegment(raw_path)
+	stripped_path := stripServicePrefix(raw_path, prefix)
+	slog.Info("forward request", "svc_name", svc_name, "ip", ip, "port", port, "prefix", prefix, "stripped_path", stripped_path)
+
 	url := BuildURL(ip, port, stripped_path)
-	slog.Info("forward request", "url", url)
 
 	uid := ""
 	if v, ok := c.Get("user_id"); ok {

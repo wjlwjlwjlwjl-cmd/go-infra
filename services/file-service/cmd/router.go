@@ -17,8 +17,7 @@ func newRouter(region_id string, bucket_name string) *gin.Engine {
 	file_handler := handler.FileHandler{}
 	file_handler.Init(&file_service)
 
-	file_r := router.Group("/file")
-	file_router.BindAppRouter(file_r, &file_handler)
+	file_router.BindAppRouter(router, &file_handler)
 
 	return router
 }

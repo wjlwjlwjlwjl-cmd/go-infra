@@ -9,6 +9,9 @@ server:
     - /admin/user_login
     - /admin/user_register
     - /health
+    - /user/app/health
+    - /user/admin/health
+    - /file/health
   routes: # 负责完成请求路由，目前采用静态路由表
     - prefix: user
       service: user-service

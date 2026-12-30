@@ -36,7 +36,24 @@ func main() {
 		slog.Error("Failed to initialize redis client", "error", err)
 		os.Exit(1)
 	}
-	gateway_router.InitGatewayRouter(router, cfg.Server.Whitelist, &redis_cli)
+
+	// Nacos 作为服务发现
+	nacosClient := nacos.NacosClient{}
+	err = nacosClient.Init(
+		cfg.Nacos.Namespace,
+		cfg.Nacos.TimeoutMs,
+		cfg.Nacos.User,
+		cfg.Nacos.Password,
+		"warn",
+		cfg.Nacos.Ip,
+		cfg.Nacos.Port,
+	)
+	if err != nil {
+		slog.Error("Failed to initialize nacos client", "error", err)
+		os.Exit(1)
+	}
+
+	gateway_router.InitGatewayRouter(router, cfg.Server.Whitelist, &redis_cli, cfg.Server.Routes, &nacosClient)
 
 	server := &http.Server{Handler: router}
 	addr := cfg.Server.ListenAddr()
@@ -54,22 +71,6 @@ func main() {
 			os.Exit(1)
 		}
 	}()
-
-	// 使用 nacos 作为服务发现
-	nacosClient := nacos.NacosClient{}
-	err = nacosClient.Init(
-		cfg.Nacos.Namespace,
-		cfg.Nacos.TimeoutMs,
-		cfg.Nacos.User,
-		cfg.Nacos.Password,
-		"warn",
-		cfg.Nacos.Ip,
-		cfg.Nacos.Port,
-	)
-	if err != nil {
-		slog.Error("Failed to initialize nacos client", "error", err)
-		os.Exit(1)
-	}
 
 	// 在yaml 配置中可以开启，默认不将实例注册到 nacos
 	if cfg.Server.RegSelf {
