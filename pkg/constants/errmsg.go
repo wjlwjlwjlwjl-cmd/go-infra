@@ -25,6 +25,8 @@ const (
 	EMAIL_EXISTS              = 4004
 	PASSWORD_INCORRECT        = 4006
 	INVALID_VERIFICATION_CODE = 4007
+	UPLOAD_AVATAR_TOO_LARGE   = 4008
+	INVALID_AVATAR_SUFFIX     = 4009
 )
 
 var errMsg = map[int]string{
@@ -47,6 +49,8 @@ var errMsg = map[int]string{
 	EMAIL_EXISTS:              "邮箱已存在",
 	PASSWORD_INCORRECT:        "密码错误",
 	INVALID_VERIFICATION_CODE: "验证码错误",
+	UPLOAD_AVATAR_TOO_LARGE:   "头像上传过大（上限1MB）",
+	INVALID_AVATAR_SUFFIX:     "头像文件后缀不支持",
 }
 
 func GetErrMsg(code int) string {

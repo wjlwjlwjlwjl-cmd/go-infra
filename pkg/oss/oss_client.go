@@ -45,7 +45,7 @@ func (o *OSSClient) InitClient(
 }
 
 // 生成预签名上传URL
-// @param key 文件key
+// @param key 文件key（file_id）
 // @param expires 过期时间(分钟)
 // @return url 预签名上传URL
 // @return error 错误信息

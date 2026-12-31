@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"go-infra/pkg/bcrypt"
 	"go-infra/pkg/constants"
 	"go-infra/pkg/jwt"
 	"go-infra/pkg/mail"
+	"go-infra/pkg/nacos"
 	"go-infra/pkg/random"
 	"go-infra/pkg/redis"
 	"go-infra/services/user-service/internel/common"
@@ -19,23 +21,23 @@ import (
 // 数据库层会返回相应的错误码，这里向上抛即可，handler 自己处理即可
 
 type UserService struct {
-	repository *repository.UserRepository
-	redis_cli  *redis.RedisClient // 用来完成缓存键设置
-	mail_cli   *mail.MailSender   // 用来发送邮件
+	repository  *repository.UserRepository
+	redis_cli   *redis.RedisClient // 用来完成缓存键设置
+	mail_cli    *mail.MailSender   // 用来发送邮件
+	http_client *http.Client       // 用来发送子服务间调用
+	nacos_cli   *nacos.NacosClient // 服务发现
 }
 
 // 初始化服务端
-func (service *UserService) Init(repository *repository.UserRepository, redis_cli *redis.RedisClient, mail_cli *mail.MailSender) {
+func (service *UserService) Init(repository *repository.UserRepository,
+	redis_cli *redis.RedisClient, mail_cli *mail.MailSender, nacos_cli *nacos.NacosClient) {
 	service.repository = repository
 	service.redis_cli = redis_cli
 	service.mail_cli = mail_cli
-}
-
-// NewUserService 装配 repository、Redis 客户端、mail sender
-func NewUserService(repository *repository.UserRepository, redis_cli *redis.RedisClient, mail_cli *mail.MailSender) *UserService {
-	s := &UserService{}
-	s.Init(repository, redis_cli, mail_cli)
-	return s
+	service.nacos_cli = nacos_cli
+	service.http_client = &http.Client{
+		Timeout: 10 * time.Second, // 过期时间设置为 10 秒
+	}
 }
 
 // 获取用户概览
@@ -208,4 +210,19 @@ func (service *UserService) SetUserStatus(
 	status int,
 ) int {
 	return service.repository.SetUserStatus(ctx, user_id, status)
+}
+
+// 获取用户头像上传 url
+func (service *UserService) GetAvatarUploadUrl(ctx context.Context, user_id string, suffix string) (string, int) {
+	var url string
+	service_instance, err := service.nacos_cli.GetInstances(constants.FILE_SERVICE_NAME)
+	if err != nil {
+		slog.Error("Get file servIce instance failed", "error", err)
+		return "", constants.SERVICE_UNAVAILABLE
+	}
+
+	ip := service_instance.Ip
+	port := service_instance.Port
+
+	return url, constants.SUCCESS
 }

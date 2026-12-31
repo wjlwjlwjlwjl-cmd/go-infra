@@ -120,7 +120,7 @@ func (handler *UserHandlerApp) SendVerificationCode(c *gin.Context) {
 	email := c.PostForm("email")
 	if email == "" {
 		c.JSON(http.StatusBadRequest, common.Response{
-			Code: constants.INVALID_PARAM, 
+			Code:   constants.INVALID_PARAM,
 			ErrMsg: constants.GetErrMsg(constants.INVALID_PARAM),
 		})
 		return
@@ -129,13 +129,13 @@ func (handler *UserHandlerApp) SendVerificationCode(c *gin.Context) {
 	if code == constants.INTERNAL_SERVER_ERROR {
 		fmt.Println(code, constants.GetErrMsg(code))
 		c.JSON(http.StatusInternalServerError, common.Response{
-			Code: code,
+			Code:   code,
 			ErrMsg: constants.GetErrMsg(code),
 		})
 		return
 	} else {
 		c.JSON(http.StatusOK, common.Response{
-			Code: code,
+			Code:   code,
 			ErrMsg: constants.GetErrMsg(code),
 		})
 		return
@@ -273,4 +273,34 @@ func (handler *UserHandlerApp) SetUserMajorApp(c *gin.Context) {
 			ErrMsg: constants.GetErrMsg(code),
 		})
 	}
+}
+
+// 普通用户有头像设置、展示服务
+func (handler *UserHandlerApp) GetAvatarUploadUrl(c *gin.Context) {
+	// 去调用文件子服务获取预签名上传连接，前端自行上传。
+	// 前端只需要请求即可，后端会自动生成完整的 put url
+	suffix := c.Query("suffix") // 文件后缀，名称有后端生成
+	if handler.validateSuffix(suffix) {
+		c.JSON(http.StatusBadRequest, common.Response{
+			Code:   constants.INVALID_AVATAR_SUFFIX,
+			ErrMsg: constants.GetErrMsg(constants.INVALID_AVATAR_SUFFIX),
+		})
+		return
+	}
+
+}
+
+func (handler *UserHandlerApp) ConfirmAvatarUpload(c *gin.Context) {
+
+}
+
+func (handler *UserHandlerApp) validateSuffix(suffix string) bool {
+	if suffix == "" {
+		return false
+	}
+	if suffix != "jpg" && suffix != "jpeg" && suffix != "png" && suffix != "webp" {
+		return false
+	}
+	return true
+
 }
