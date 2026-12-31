@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"go-infra/pkg/constants"
-	"go-infra/services/user-service/internel/common"
+	"go-infra/services/user-service/internal/common"
 )
 
 // 集成测试：假定 user-service 已在本机 8000 端口运行（见 cmd/main.go）。

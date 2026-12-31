@@ -1,9 +1,9 @@
 package main
 
 import (
-	"go-infra/services/file-service/internel/handler"
-	file_router "go-infra/services/file-service/internel/router"
-	"go-infra/services/file-service/internel/service"
+	"go-infra/services/file-service/internal/handler"
+	file_router "go-infra/services/file-service/internal/router"
+	"go-infra/services/file-service/internal/service"
 
 	"github.com/gin-gonic/gin"
 )

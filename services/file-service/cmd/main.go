@@ -6,7 +6,7 @@ import (
 	"errors"
 	"go-infra/pkg/logger"
 	"go-infra/pkg/nacos"
-	"go-infra/services/file-service/internel/config"
+	"go-infra/services/file-service/internal/config"
 	"log/slog"
 	"net"
 	"net/http"

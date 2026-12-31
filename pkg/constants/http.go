@@ -16,3 +16,8 @@ const (
 	FILE_SERVICE_NAME = "file-service"
 	USER_SERVICE_NAME = "user-service"
 )
+
+// 预签名 url 过期时间（分钟）
+const (
+	PRESIGNED_URL_EXPIRES = 2
+)

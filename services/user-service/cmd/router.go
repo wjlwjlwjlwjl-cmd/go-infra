@@ -1,14 +1,14 @@
 package main
 
 import (
-	"go-infra/pkg/constants"
+	"fmt"
 	"go-infra/pkg/mail"
 	"go-infra/pkg/postgres"
 	"go-infra/pkg/redis"
-	"go-infra/services/user-service/internel/handler"
-	"go-infra/services/user-service/internel/repository"
-	user_router "go-infra/services/user-service/internel/router"
-	"go-infra/services/user-service/internel/service"
+	"go-infra/services/user-service/internal/handler"
+	"go-infra/services/user-service/internal/repository"
+	user_router "go-infra/services/user-service/internal/router"
+	"go-infra/services/user-service/internal/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -16,12 +16,13 @@ import (
 func newRouter(pg_cli *postgres.PostgresClient, redis_cli *redis.RedisClient, mail_cli *mail.MailSender) *gin.Engine {
 	router := gin.Default()
 
-	router.MaxMultipartMemory = constants.MAX_PART_FILE_SIZE // 1 MB，maxpartfile 最大 1 mb
+	fmt.Println("todo part file size limit and init of UserService")
+	//router.MaxMultipartMemory = constants.MAX_PART_FILE_SIZE // 1 MB，maxpartfile 最大 1 mb
 
 	repo := repository.UserRepository{}
 	repo.Init(pg_cli.DB)
 	serv := service.UserService{}
-	serv.Init(&repo, redis_cli, mail_cli)
+	serv.Init(&repo, redis_cli, mail_cli, nil)
 
 	admin_handler := handler.UserHandlerAdmin{}
 	admin_handler.Init(&serv)

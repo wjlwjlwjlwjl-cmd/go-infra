@@ -15,7 +15,7 @@ import (
 	"go-infra/pkg/nacos"
 	"go-infra/pkg/postgres"
 	"go-infra/pkg/redis"
-	"go-infra/services/user-service/internel/config"
+	"go-infra/services/user-service/internal/config"
 
 	"github.com/gin-gonic/gin"
 )
