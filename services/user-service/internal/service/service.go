@@ -255,5 +255,6 @@ func (service *UserService) GetAvatarUploadUrl(ctx context.Context, user_id stri
 	// body 为响应体，此处实现解析逻辑
 	_ = body
 
+
 	return url, constants.SUCCESS
 }
